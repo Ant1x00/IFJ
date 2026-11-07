@@ -1,0 +1,28 @@
+import ifj26.*
+
+@main def run(): Unit =
+  val a = (1 + 2 - 3 * 4 / 5)
+  if a <= 1 then
+    ()
+  else
+    ()
+  if a >= 1 then
+    ()
+  else
+    ()
+  if a == 1 then
+    ()
+  else
+    ()
+  if a != 1 then
+    ()
+  else
+    ()
+  if a < 1 then
+    ()
+  else
+    ()
+  if a > 1 then
+    ()
+  else
+    ()

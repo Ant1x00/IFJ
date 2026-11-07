@@ -1,0 +1,12 @@
+import ifj26.*
+
+@main def run(): Unit =
+def f(x: Int, y: Double, z: String): Unit =
+  var a: Int = x
+  val b = y
+  while a < 1 do
+    a = a + 1
+  if a < 2 then
+    return ()
+  else
+    print(z)
