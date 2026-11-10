@@ -2,6 +2,46 @@
 #include "token.h"
 #include "scanner.h"
 #include "error.h"
+#include <stdbool.h>
+
+// Is it type
+bool type(const int type) {
+    switch(type) {
+        case(TOKEN_TYPE_INT):
+        case(TOKEN_TYPE_DOUBLE):
+        case(TOKEN_TYPE_STRING):
+        case(TOKEN_UNIT):
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Is it operator
+bool operator(const int type) {
+    switch(type) {
+        case(TOKEN_DIV):
+        case(TOKEN_MUL):
+        case(TOKEN_PLUS):
+        case(TOKEN_MINUS):
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Is it term
+bool term(const int type) {
+    switch(type) {
+        case(TOKEN_NUM):
+        case(TOKEN_DOUBLE_NUM):
+        case(TOKEN_STRING):
+            return true;
+        default:
+            return false;
+    }
+}
+
 
 static int expect(tokenParser *p, tokenType type) {
     if (p->current.type != type) {
@@ -14,7 +54,7 @@ static int expect(tokenParser *p, tokenType type) {
 #define CHECK(x) do { int _e = (x); if (_e != 0) return _e; } while (0)
 
 
-int header(tokenParser* token) {
+int prolog(tokenParser* token) {
     CHECK(expect(token, TOKEN_IMPORT));
     CHECK(expect(token, TOKEN_IFJ));
     CHECK(expect(token, TOKEN_EOL));
@@ -33,6 +73,9 @@ int def(tokenParser* token) {
 int var(tokenParser* token) {
     CHECK(expect(token, TOKEN_VAR));
     CHECK(expect(token, TOKEN_ID));
+    if(isType(token->current.type) == false)
+        return ERR_SYN;
+    expect(token, TOKEN_EQUAL);
     return 0;
 }
 
@@ -57,7 +100,7 @@ int skeleton(tokenParser* p) {
     switch(p->current.type) {
         case TOKEN_VAR: return var(p);
         case TOKEN_MAIN: return functionMain(p);
-
+        case TOKEN_EOF: return 0;
     }
     return 0;
 }
@@ -66,8 +109,9 @@ int parse() {
     int main = 0;
     tokenParser parser;
     advance(&parser);
+
     // Control for header 
-    header(&parser);
+    prolog(&parser);
 
     // Control for body 
     skeleton(&parser);

@@ -26,8 +26,32 @@
 <ret_val> -> : <type>
 <ret_val> -> ε
 
-// ---TO DO---
-<var> -> var ID [<ret_val>] = <term_or_calling> EOL
+<term_or_calling> -> <expr>
 
-<body> -> <expr_or_call> 
-<body>
+<var> -> var ID <ret_val> = <term_or_calling> 
+<val> -> val ID <ret_val> = <term_or_calling> 
+
+<if> -> if <expr> then <block> else <block> 
+<while> -> <expr> do <block>
+<return> -> <term_or_calling>
+
+<block> -> EOL INDENT <stmts> DEDENT 
+
+<stmts> -> <stmt> <stmts> 
+<stmts> -> ; <stmts_else>
+<stmts> -> EOL <stmts_else>
+<stmts> -> ε
+
+<stmts_else> -> <stmt> <stmts>
+<stmts_else> -> ε
+
+<stmt> -> ID = <term_or_calling>
+<stmt> -> <var>
+<stmt> -> <val>
+<stmt> -> <if>
+<stmt> -> <while>
+<stmt> -> <return>
+<stmt> -> <term_or_calling>
+
+<body> -> <block>
+<body> -> <term_or_calling>
