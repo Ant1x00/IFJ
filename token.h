@@ -4,8 +4,8 @@
 
 typedef struct {
     tokenS current;
-    tokenS next;
+    tokenS previous;
 } tokenParser;
 
-int advance(tokenParser* parser);
+int advance(tokenParser* parser, string buffer);
 #endif TOKEN_H

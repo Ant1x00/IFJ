@@ -35,16 +35,6 @@ typedef enum {
     TOKEN_AND,              // &&
     TOKEN_LOGIC_OR,         // |
     TOKEN_OR,               // ||
-    TOKEN_PRINT,            // --- BUILD IN FUNCTIONS ---
-    TOKEN_READLINE,         
-    TOKEN_READ_INT,            
-    TOKEN_READ_DOUBLE,            
-    TOKEN_TOSTR,              
-    TOKEN_TOINT,           
-    TOKEN_STR_LENGTH,        
-    TOKEN_SUBSTR,           
-    TOKEN_ORD,              
-    TOKEN_CHR,              //---------------------------
     TOKEN_IMPORT,           // import
     TOKEN_VAR,              // var
     TOKEN_VAL,              // val
@@ -74,17 +64,10 @@ typedef enum {
     TOKEN_DEDENT
 } tokenType;
 
-// Value of token
-typedef union {
-    char *stringValue;
-    int *numValue;
-    double *floatValue;
-} tokenValue;
-
 // Token structure
 typedef struct {
     tokenType type;
-    tokenValue value;
+    char *stringValue;
     int newLineBefore;
 } tokenS;
 

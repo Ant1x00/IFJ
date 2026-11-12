@@ -5,14 +5,12 @@
  *
  * @author xantalm00
  */
-
 #include <string.h>
 #include <malloc.h>
 #include "str.h"
-#include "scanner.h"
 #include "error.h"
 
-// How many bits are allocated
+// How many byte's are allocated
 #define STR_LEN_INC 8
 
 // Function will create a new string

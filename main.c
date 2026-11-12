@@ -66,8 +66,8 @@ int main(void) {
       printf("T%d", token.type);
 
     // Value of identifiers and literals
-    if (token.value.stringValue != NULL)
-      printf("(%s)", token.value.stringValue);
+    if (token.stringValue != NULL)
+      printf("(%s)", token.stringValue);
 
     // EOL and EOF end the output line
     if (token.type == TOKEN_EOL || token.type == TOKEN_EOF)

@@ -215,7 +215,8 @@ int getNextToken(string *buffer, tokenS *token) {
   FILE *source = stdin;
   stateS state = STATE_START;
   token->type = TOKEN_ERROR;
-  token->value.stringValue = NULL;
+  token->stringValue = NULL;
+  token->newLineBefore = 0;
 
   // Buffer must be empty for every new token
   strClear(buffer);
@@ -225,7 +226,7 @@ int getNextToken(string *buffer, tokenS *token) {
   int commentNewline = 0; // Block comment contains new line
   int leadingZero = 0;    // Int literal starts with 0
   int next, next2;        // Look ahead 
-
+  
   // Return dedent
   if(scanner.pendingDedents > 0) {
     scanner.pendingDedents--;
@@ -402,7 +403,7 @@ int getNextToken(string *buffer, tokenS *token) {
           // Empty string ""
           ungetc(next2, source);
           token->type = TOKEN_STRING;
-          token->value.stringValue = strGetStr(buffer);
+          token->stringValue = strGetStr(buffer);
           return 0;
         }
         ungetc(next, source);
@@ -546,7 +547,7 @@ int getNextToken(string *buffer, tokenS *token) {
 
       // If it's not a keyword then it is an ID
       token->type = TOKEN_ID;
-      token->value.stringValue = strGetStr(buffer);
+      token->stringValue = strGetStr(buffer);
       return 0;
 
     // Line comment, behaves as one EOL
@@ -618,7 +619,7 @@ int getNextToken(string *buffer, tokenS *token) {
     case STATE_STRING:
       if (c == '"') {
         token->type = TOKEN_STRING;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       } else if (c == '\\') {
         state = STATE_STRING_ESCAPE;
@@ -662,7 +663,7 @@ int getNextToken(string *buffer, tokenS *token) {
           for (int i = 0; i < count - 3; i++)
             strAddChar(buffer, '"');
           token->type = TOKEN_STRING;
-          token->value.stringValue = strGetStr(buffer);
+          token->stringValue = strGetStr(buffer);
           return 0;
         }
         for (int i = 0; i < count; i++)
@@ -706,7 +707,7 @@ int getNextToken(string *buffer, tokenS *token) {
           return ERR_LEX;
         ungetc(c, source);
         token->type = TOKEN_NUM;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       }
       break;
@@ -731,7 +732,7 @@ int getNextToken(string *buffer, tokenS *token) {
           return ERR_LEX;
         ungetc(next, source);
         token->type = TOKEN_DOUBLE_NUM;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       } else if (isalpha(c) || c == '.') {
         // e.g. 1.5f, 1.5.3
@@ -739,7 +740,7 @@ int getNextToken(string *buffer, tokenS *token) {
       } else {
         ungetc(c, source);
         token->type = TOKEN_DOUBLE_NUM;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       }
       break;
@@ -782,14 +783,14 @@ int getNextToken(string *buffer, tokenS *token) {
           return ERR_LEX;
         ungetc(next, source);
         token->type = TOKEN_DOUBLE_NUM;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       } else if (isalpha(c) || c == '.') {
         return ERR_LEX;
       } else {
         ungetc(c, source);
         token->type = TOKEN_DOUBLE_NUM;
-        token->value.stringValue = strGetStr(buffer);
+        token->stringValue = strGetStr(buffer);
         return 0;
       }
       break;
