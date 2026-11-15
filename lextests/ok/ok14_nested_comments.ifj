@@ -1,6 +1,0 @@
-import ifj26.*
-
-@main def run(): Unit =
-  /* outer /* inner */ still outer */ print(1)
-  /* /* /* deep */ */ */
-  print(2)

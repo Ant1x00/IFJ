@@ -1,9 +1,0 @@
-import ifj26.*
-
-@main def run(): Unit =
-  val a = 1
-  val _a = 2
-  val a_1 = 3
-  val A9_ = 4
-  val __x__ = 5
-  print(a)

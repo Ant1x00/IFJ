@@ -127,7 +127,7 @@ static int skipExpr(parserS *p) {
   return 0;
 }
 
-// <expr>: expression starting with the current token, must not be empty
+// <expr>
 static int parseExpr(parserS *p) {
   if (!isExprStart(p->current.type))
     return ERR_SYN;
@@ -359,7 +359,7 @@ int parseBody(parserS *p) {
     return ERR_SYN;
 }
 
-// Function 
+// <function> 
 int parseFunction(parserS *p) {
     bool isMain;
     TRY(parseMain(p, &isMain));
@@ -373,6 +373,7 @@ int parseFunction(parserS *p) {
     return parseBody(p);
 }
 
+// <functions>
 int parseFunctions(parserS *p) {
     if (p->current.type == TOKEN_MAIN || p->current.type == TOKEN_DEF) {
         TRY(parseFunction(p));

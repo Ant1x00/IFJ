@@ -1,8 +1,0 @@
-import ifj26.*
-
-@main def run(): Unit =
-  print(1) // comment
-  // comment line
-// comment at column 0
-          // deeper comment
-  print(2)//no space

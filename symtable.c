@@ -10,62 +10,60 @@ static char *copyString(const char *s) {
     return c;
 }
 
-// Returns hash of given string (djb2 hash)
-unsigned hash(const char *str) {
-    unsigned h = 5381;
-    int c;
-    while((c = *str++)) 
-        h = ((h << 5) + hash) + c;
-    return h % SYMTABLE_SIZE; 
-}
-
 // Initiation of symtable 
 void *symInit(symTableS *t) {
-    for(int i = 0; i < SYMTABLE_SIZE; i ++)
-        t->items[i] = NULL;
+    t->root = NULL;
+}
+
+// Insert val/var 
+symNodeS *symTableInsert(symNodeS *node, const char *name, symKind kind, valType type, int *error) {
+    if(node == NULL) {
+        symNodeS *new = (symNodeS*)calloc(1, sizeof(symNodeS));
+        if(new == NULL) return ERR_INTERNAL;
+        
+        new->name = copyString(name);
+        if(new->name == NULL) {
+            free(new);
+            *error = ERR_INTERNAL;
+            return NULL;
+        } 
+        new->kind = kind;
+        new->type = type;
+        new->defined = false;
+        new->height = 1;
+        new->left = NULL;
+        new->right = NULL;
+
+        return new;
+    }
+    int cmp = strcmp(name, node);
+    if(cmp < 0) {
+        node->left = symTableInsert(node->left, name, kind, type, error);
+    }
+    else if (cmp > 0) {
+        node->right = symTableInsert(node->right, name, kind, type, error);
+    }
+    else {
+        *error = ERR_SEM_REDEF;
+        return node;
+    }
+    return node; 
 }
 
 // Look up for a node with given name
 symNodeS *symNodeLookUp(symTableS *t, const char *name) {
-    for (symNodeS *n = t->items[hash(name)]; n != NULL; n->next) {
-        if (strcmp(n->name, name) == 0)
-            return n;
-    }
-    return NULL;
+    if(t->root != NULL) {
+
+    }   
 }
 
-// Insert a string of given name in to table
-symTableS *symTableInsert(symTableS *t, const char *name) {
-    if (symnode(t, name) != NULL)
-        return NULL;
 
-    symNodeS *n = calloc(1, sizeof(symNodeS));
-    if (n == NULL) 
-        return ERR_INTERNAL;
-    n->name = copyString(name);
-    if (n->name == NULL) {
-        free(n);
-        return NULL;
-    }
-    n->type = TYPE_UNKNOWN;
-
-    unsigned i = hash(name);
-    n->next = t->items[i];
-    t->items[i] = n;
-    
-}
 
 // Free symtable 
 void symTableFree(symTableS *t) {
-    for (int i = 0; i < SYMTABLE_SIZE; i++) {
-        symNodeS *n = t->items[i];
-        while(n != NULL) {
-            symNodeS *next = n->next;
-            free(n->name);
-            free(n->paramTypes);
-            free(n);
-            n = next;
+    if(t->root != NULL) {
+        if(t->root->left != NULL) {
+
         }
-        t->items[i] = NULL;
     }
 }

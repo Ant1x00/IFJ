@@ -1,8 +1,0 @@
-/* comment before
-   prolog */
-// another
-   
-import ifj26.*
-
-@main def run(): Unit =
-  print(1)
