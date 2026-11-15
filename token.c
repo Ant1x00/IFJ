@@ -2,14 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "error.h"
+#include "parser.h"
 
-int advance(tokenParser *parser, string *buffer) {
+int advance(parserS *parser) {
     free(parser->previous.stringValue);
-
     parser->previous = parser->current;
 
-    int retVal = getNextToken(buffer, &(parser->current));
-
+    int retVal = getNextToken(&parser->buffer, &(parser->current));
     if(retVal != 0) {
         parser->current.stringValue = NULL;
         return retVal;

@@ -1,11 +1,13 @@
 #ifndef TOKEN_H
 #define TOKEN_H
-#include "scanner.h"
 
-typedef struct {
-    tokenS current;
-    tokenS previous;
-} tokenParser;
+#include "parser.h"
 
-int advance(tokenParser* parser, string buffer);
-#endif TOKEN_H
+/**
+ * Loads the next token into p->current, the old current becomes p->previous.
+ * String values are copied, so they stay valid after the next scanner call.
+ * Returns 0 on success, otherwise error code.
+ */
+int advance(parserS *p);
+
+#endif 

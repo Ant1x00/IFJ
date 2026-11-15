@@ -1,9 +1,12 @@
 #include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 #include "parser.h"
 #include "token.h"
 #include "scanner.h"
 #include "error.h"
 #include <stdbool.h>
+
 
 // Calls a parser function and returns its error code if it failed
 #define TRY(call)          \
@@ -13,16 +16,20 @@
       return err_;         \
   } while (0)
 
+// Function declaration
+int parseStmt(parserS *p);
+int parseBlock(parserS *p);
+
 static int expect(parserS *p, tokenType type) {
     if (p->current.type != type) {
         return ERR_SYN;
     }
-    advance(p, p->buffer);
+    advance(p);
     return 0;
 }
 
 // Is it type
-bool type(const int type) {
+bool isType(const int type) {
     switch(type) {
         case(TOKEN_TYPE_INT):
         case(TOKEN_TYPE_DOUBLE):
@@ -35,12 +42,18 @@ bool type(const int type) {
 }
 
 // Is it operator
-bool operator(const int type) {
+bool isBinaryOperator(const int type) {
     switch(type) {
         case(TOKEN_DIV):
         case(TOKEN_MUL):
         case(TOKEN_PLUS):
         case(TOKEN_MINUS):
+        case(TOKEN_LESS):
+        case(TOKEN_LESS_EQUAL):
+        case(TOKEN_GREATER):
+        case(TOKEN_GREATER_EQUAL):
+        case(TOKEN_EQUAL):
+        case(TOKEN_NOT_EQUAL):
             return true;
         default:
             return false;
@@ -48,7 +61,7 @@ bool operator(const int type) {
 }
 
 // Is it term
-bool term(const int type) {
+bool isTerm(const int type) {
     switch(type) {
         case(TOKEN_NUM):
         case(TOKEN_DOUBLE_NUM):
@@ -59,33 +72,331 @@ bool term(const int type) {
     }
 }
 
-int parseProlog(parserS *p) {
-  TRY(expect(p, TOKEN_IMPORT));
+bool isExprStart(const int type) {
+    switch(type) {
+        case(TOKEN_ID):
+        case(TOKEN_NUM):
+        case(TOKEN_DOUBLE_NUM):
+        case(TOKEN_STRING):
+        case(TOKEN_LPAREN):
+        case(TOKEN_PLUS):
+        case(TOKEN_MINUS):
+            return true;
+        default:
+            return false;
+    }
+}
 
-  // Prolog must be exactly "ifj26"
-  if (p->current.type != TOKEN_ID || strcmp(p->current.stringValue, "ifj26") != 0)
-    return ERR_SYN;
+bool isStmtStart(const int type) {
+    switch(type) {
+        case(TOKEN_ID):
+        case(TOKEN_VAR):
+        case(TOKEN_VAL):
+        case(TOKEN_IF):
+        case(TOKEN_WHILE):
+        case(TOKEN_RETURN):
+        case(TOKEN_LPAREN):
+        case(TOKEN_PLUS):
+        case(TOKEN_MINUS):
+        case(TOKEN_NUM):
+        case(TOKEN_DOUBLE_NUM):
+        case(TOKEN_STRING):
+            return true;
+        default:
+            return false;
+    }
+}
 
-  TRY(expect(p, TOKEN_DOT));
-  TRY(expect(p, TOKEN_MUL));
-  TRY(expect(p, TOKEN_EOL));
+bool isExprEnd(tokenType type) {
+    switch (type) {
+        case TOKEN_THEN:
+        case TOKEN_DO:
+        case TOKEN_EOL:
+        case TOKEN_SEMICOLONE:
+        case TOKEN_DEDENT:
+        case TOKEN_EOF:
+            return true;
+        default:
+            return false;
+    }
+}
+//-------------------------------------------
+static int skipExpr(parserS *p) {
+  while (!isExprEnd(p->current.type))
+    TRY(advance(p));
   return 0;
 }
 
-int parse() {
+// <expr>: expression starting with the current token, must not be empty
+static int parseExpr(parserS *p) {
+  if (!isExprStart(p->current.type))
+    return ERR_SYN;
+  return skipExpr(p);
+}
+
+// <expr_rest>: rest of an expression whose first ID was already read, may be empty
+static int parseExprRest(parserS *p) {
+  return skipExpr(p);
+}
+
+// <term_or_calling> -> <expr>
+static int parseTermOrCalling(parserS *p) {
+  return parseExpr(p);
+}
+//------------------------------------
+
+// <ret_expr>
+int parseRetExpr(parserS *p) {
+  if (isExprStart(p->current.type))
+    return parseTermOrCalling(p);
+  if (p->current.type == TOKEN_SEMICOLONE ||
+      p->current.type == TOKEN_EOL ||
+      p->current.type == TOKEN_DEDENT)
+    return 0;                         
+  return ERR_SYN;
+}
+
+// Check prolog
+int parseProlog(parserS *p) {
+    TRY(expect(p, TOKEN_IMPORT));
+
+    // Prolog must be exactly "ifj26"
+    if (p->current.type != TOKEN_ID || strcmp(p->current.stringValue, "ifj26") != 0)
+        return ERR_SYN;
+    TRY(advance(p));
+    TRY(expect(p, TOKEN_DOT));
+    TRY(expect(p, TOKEN_MUL));
+    TRY(expect(p, TOKEN_EOL));
+    return 0;
+}
+
+// EOl after main or def
+int parseMainEol(parserS *p) {
+    if(p->current.type == TOKEN_EOL)
+        return advance(p);
+    if(p->current.type == TOKEN_DEF)
+        return 0;
+    return ERR_SYN;
+}
+
+// Check for main
+int parseMain(parserS *p, bool *isMain) {
+    if(p->current.type == TOKEN_MAIN) {
+        *isMain = true;
+        TRY(advance(p));
+        return parseMainEol(p); 
+    } 
+    if(p->current.type == TOKEN_DEF) {
+        *isMain = false;
+        return 0;
+    }
+    return ERR_SYN;
+}
+
+// Check param and it's type
+int parseParam(parserS *p) {
+    TRY(expect(p, TOKEN_ID));
+    TRY(expect(p, TOKEN_2DOT));
+    if(isType(p->current.type) == false)
+        return ERR_SYN;
+    return advance(p);
+}
+
+// Check through all parametrs  
+int parseParamRest(parserS *p) {
+    if(p->current.type == TOKEN_COMMA) {
+        TRY(advance(p));            // consume ','
+        TRY(parseParam(p));
+        return parseParamRest(p);
+    }
+    if(p->current.type == TOKEN_RPAREN)
+        return 0;
+    return ERR_SYN;
+}
+
+// Check all parametrs 
+int parseParams(parserS *p) {
+    if(p->current.type == TOKEN_ID) {
+        TRY(parseParam(p));
+        return parseParamRest(p);
+    }
+    if(p->current.type == TOKEN_RPAREN)
+        return 0;
+    return ERR_SYN;
+}
+
+// Check return value
+int parseRetVal(parserS *p) {
+    if(p->current.type == TOKEN_2DOT) {
+        TRY(advance(p));
+        if(isType(p->current.type) == false)
+            return ERR_SYN;
+        return advance(p);
+    }
+    if(p->current.type == TOKEN_ASSIGN) 
+        return 0;
+    return ERR_SYN;
+}
+
+// <stmts_else> -> EOL | ; | eps
+int parseStmtsElse(parserS *p) {
+    if(isStmtStart(p->current.type)) return parseStmt(p);
+    if(p->current.type == TOKEN_DEDENT)
+        return 0;
+    return ERR_SYN;
+}
+
+// <stmts> -> ; | EOL | eps
+int parseStmts(parserS *p) {
+    if((p->current.type == TOKEN_SEMICOLONE) ||
+        (p->current.type == TOKEN_EOL)) {
+        TRY(advance(p));
+        return parseStmtsElse(p);
+    }
+    if(p->current.type == TOKEN_DEDENT)
+        return 0;
+    return ERR_SYN;   
+}
+
+// <id_stmt> -> = <term_or_calling> | <expr_rest>
+int parseIdStmt(parserS *p) {
+    if(p->current.type == TOKEN_ASSIGN) {
+        TRY(advance(p));
+        return parseTermOrCalling(p);
+    }
+    return parseExprRest(p);
+}
+
+// <var>
+int parseVar(parserS *p) {
+    TRY(expect(p, TOKEN_VAR));
+    TRY(expect(p, TOKEN_ID));
+    TRY(parseRetVal(p));
+    TRY(expect(p, TOKEN_ASSIGN));
+    return parseTermOrCalling(p);
+}
+
+// <val>
+int parseVal(parserS *p) {
+    TRY(expect(p, TOKEN_VAL));
+    TRY(expect(p, TOKEN_ID));
+    TRY(parseRetVal(p));
+    TRY(expect(p, TOKEN_ASSIGN));
+    return parseTermOrCalling(p);
+}
+
+// <return>
+int parseReturn(parserS *p) {
+    TRY(expect(p, TOKEN_RETURN));
+    return parseRetExpr(p);
+}
+
+// <if>
+int parseIf(parserS *p) {
+    TRY(expect(p, TOKEN_IF));
+    TRY(parseExpr(p));
+    TRY(expect(p, TOKEN_THEN));
+    TRY(parseBlock(p));
+    TRY(expect(p, TOKEN_ELSE));
+    return parseBlock(p);
+}
+
+// <while>
+int parseWhile(parserS *p) {
+    TRY(expect(p, TOKEN_WHILE));
+    TRY(parseExpr(p));
+    TRY(expect(p, TOKEN_DO));
+    return parseBlock(p);
+}
+
+// <stmt>
+int parseStmt(parserS *p) {
+    switch(p->current.type) {
+        case(TOKEN_ID):
+            TRY(advance(p));
+            TRY(parseIdStmt(p));    
+            return parseStmts(p);
+        case(TOKEN_VAR):
+            TRY(parseVar(p));
+            return parseStmts(p);
+        case(TOKEN_VAL):
+            TRY(parseVal(p));
+            return parseStmts(p);
+        case(TOKEN_RETURN):
+            TRY(parseReturn(p));
+            return parseStmts(p);
+        case(TOKEN_IF):
+            TRY(parseIf(p));
+            return parseStmtsElse(p);
+        case(TOKEN_WHILE):
+            TRY(parseWhile(p));
+            return parseStmtsElse(p);
+        default:
+            if (isExprStart(p->current.type)) {
+                TRY(parseExpr(p));
+                return parseStmts(p);
+            }
+            return ERR_SYN;
+    }
+}
+
+// <block>
+int parseBlock(parserS *p) {
+    TRY(expect(p, TOKEN_EOL));
+    TRY(expect(p, TOKEN_INDENT));
+    TRY(parseStmt(p));
+    return expect(p, TOKEN_DEDENT);;
+}
+
+// <body>
+int parseBody(parserS *p) {
+    if (p->current.type == TOKEN_EOL)
+        return parseBlock(p);
+    if (isExprStart(p->current.type)) {   // one-line body
+        TRY(parseTermOrCalling(p));
+        return expect(p, TOKEN_EOL);
+    }
+    return ERR_SYN;
+}
+
+// Function 
+int parseFunction(parserS *p) {
+    bool isMain;
+    TRY(parseMain(p, &isMain));
+    TRY(expect(p, TOKEN_DEF));
+    TRY(expect(p, TOKEN_ID));
+    TRY(expect(p, TOKEN_LPAREN));
+    TRY(parseParams(p));
+    TRY(expect(p, TOKEN_RPAREN));
+    TRY(parseRetVal(p));                  
+    TRY(expect(p, TOKEN_ASSIGN));
+    return parseBody(p);
+}
+
+int parseFunctions(parserS *p) {
+    if (p->current.type == TOKEN_MAIN || p->current.type == TOKEN_DEF) {
+        TRY(parseFunction(p));
+        return parseFunctions(p);
+    }
+    if (p->current.type == TOKEN_EOF)
+        return 0;                           
+    return ERR_SYN;
+}
+
+int parse(void) {
     parserS parser;
     parser.current.stringValue = NULL;
     parser.previous.stringValue = NULL;
-    strInit(&parser.buffer);
+    if(strInit(&parser.buffer) != 0)
+        return ERR_INTERNAL;
 
-    int result = advance(&parser, parser.buffer);
-
+    int result = advance(&parser);
     if(result == 0)
-        result = prolog(&parser);
+        result = parseProlog(&parser);
     if(result == 0)
-        result = skeleton(&parser);
+        result = parseFunctions(&parser);
     if(result == 0)
-        result = expect(EOF, TOKEN_EOF);
+        result = expect(&parser, TOKEN_EOF);
 
     free(parser.current.stringValue);
     free(parser.previous.stringValue);
