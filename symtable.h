@@ -40,5 +40,8 @@ typedef struct {
     symNodeS *root;
 } symTableS;
 
-void tableInit(symTableS *t);
+void symTableInit(symTableS *t);
+int symTableInsert(symTableS *t, const char *name, symKind kind, valType type);
+symNodeS *symTableLookUp(symTableS *t, const char *name);
+void symTableFree(symTableS *t);
 #endif
