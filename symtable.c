@@ -10,6 +10,9 @@ static char *copyString(const char *s) {
     return c;
 }
 
+bool isBuildin() {
+
+}
 // Initiation of symtable 
 void symTableInit(symTableS *t) {
     t->root = NULL;
@@ -109,6 +112,61 @@ static symNodeS *symNodeInsert(symNodeS *node, const char *name, symKind kind, v
     if(factor > 1 || factor < -1) 
         return symNodeRotate(node, factor);
     return node; 
+}
+
+
+int symTableInsertFunc(symTableS *t, const char *name, 
+                       valType returnType, int paramCount, 
+                       valType *paramTypes, bool explicitReturnType,
+                       bool isBuildIn, bool isMain) {
+
+    int error = symTableInsert(t, name, SYM_FUNC, returnType);
+    if (error != 0) 
+        return error;
+
+    symNodeS *node = symTableLookUp(t, name);
+    node->paramCount = paramCount;
+    node->explicitReturnType = explicitReturnType;
+    node->isMain = isMain;
+    node->isBuildIn = isBuildIn;
+    
+    node->paramTypes = NULL;
+    if (paramCount > 0) {
+        node->paramTypes = malloc(paramCount * sizeof(valType));
+        if(node->paramTypes == NULL) return ERR_INTERNAL;
+        for (int i = 0; i < paramCount; i++) {
+            node->paramTypes[i] = paramTypes[i];
+        }
+    }
+
+    return 0;
+}
+
+static symNodeS *symNodeInsertFunc(symNodeS *node, const char *name, 
+        symKind kind, valType type, bool main, int *error) {
+    if(node == NULL) {
+        symNodeS *n = (symNodeS*)calloc(1, sizeof(symNodeS));
+        if(n == NULL) {
+            *error = ERR_INTERNAL;
+            return NULL;
+        }
+        
+        n->name = copyString(name);
+        if(n->name == NULL) {
+            free(n);
+            *error = ERR_INTERNAL;
+            return NULL;
+        } 
+        n->kind = kind;
+        n->type = type;
+        n->isMain = main;
+        n->defined = false;
+        n->height = 1;
+        n->left = NULL;
+        n->right = NULL;
+
+        return n;
+    }
 }
 
 int symTableInsert(symTableS *t, const char *name, symKind kind, valType type) {

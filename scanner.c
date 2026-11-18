@@ -208,8 +208,6 @@ void scannerFree(void) {
   scanner.indents = NULL;
 }
 
-
-
 // Lexical analyzer generating new token
 int getNextToken(string *buffer, tokenS *token) {
   FILE *source = stdin;
