@@ -1,3 +1,4 @@
+# [AI] Claude (Anthropic): prompt: "Uprav mi makefile"
 # IFJ 2026/27 - Makefile
 # Default target "build" creates the compiler binary.
 
@@ -22,13 +23,8 @@ build: $(TARGET)
 $(TARGET): $(SOURCES) $(HEADERS)
 	$(CC) $(CFLAGS) $(SOURCES) -o $(TARGET)
 
-# Scanner test program (separate main)
-scanner_test: scanner_test.c scanner.c str.c scanner.h str.h error.h
-	$(CC) $(CFLAGS) scanner_test.c scanner.c str.c -o scanner_test
-
 # Clean rule
 clean:
-	rm -f $(TARGET) scanner_test *.o
+	rm -f $(TARGET) *.o
 
-# Phony targets
-.PHONY: build test clean
+.PHONY: build clean

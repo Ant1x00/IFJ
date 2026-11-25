@@ -10,9 +10,7 @@ static char *copyString(const char *s) {
     return c;
 }
 
-bool isBuildin() {
 
-}
 // Initiation of symtable 
 void symTableInit(symTableS *t) {
     t->root = NULL;
@@ -117,8 +115,8 @@ static symNodeS *symNodeInsert(symNodeS *node, const char *name, symKind kind, v
 
 int symTableInsertFunc(symTableS *t, const char *name, 
                        valType returnType, int paramCount, 
-                       valType *paramTypes, bool explicitReturnType,
-                       bool isBuildIn, bool isMain) {
+                       const valType *paramTypes, bool explicitReturnType,
+                       bool isBuiltIn, bool isMain) {
 
     int error = symTableInsert(t, name, SYM_FUNC, returnType);
     if (error != 0) 
@@ -128,7 +126,7 @@ int symTableInsertFunc(symTableS *t, const char *name,
     node->paramCount = paramCount;
     node->explicitReturnType = explicitReturnType;
     node->isMain = isMain;
-    node->isBuildIn = isBuildIn;
+    node->isBuiltIn = isBuiltIn;
     
     node->paramTypes = NULL;
     if (paramCount > 0) {
@@ -142,54 +140,27 @@ int symTableInsertFunc(symTableS *t, const char *name,
     return 0;
 }
 
-static symNodeS *symNodeInsertFunc(symNodeS *node, const char *name, 
-        symKind kind, valType type, bool main, int *error) {
-    if(node == NULL) {
-        symNodeS *n = (symNodeS*)calloc(1, sizeof(symNodeS));
-        if(n == NULL) {
-            *error = ERR_INTERNAL;
-            return NULL;
-        }
-        
-        n->name = copyString(name);
-        if(n->name == NULL) {
-            free(n);
-            *error = ERR_INTERNAL;
-            return NULL;
-        } 
-        n->kind = kind;
-        n->type = type;
-        n->isMain = main;
-        n->defined = false;
-        n->height = 1;
-        n->left = NULL;
-        n->right = NULL;
+int symTableAddBuiltIns(symTableS *t) {
+    int err = 0;
 
-        return n;
-    }
+    if ((err = symTableInsertFunc(t, "print", TYPE_UNIT, 1, (valType[]){TYPE_ANY}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "readLine", TYPE_STRING, 0, NULL, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "readInt", TYPE_INT, 0, NULL, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "readDouble", TYPE_DOUBLE, 0, NULL, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "toStr", TYPE_STRING, 1, (valType[]){TYPE_ANY}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "toInt", TYPE_INT, 1, (valType[]){TYPE_DOUBLE}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "strLength", TYPE_INT, 1, (valType[]){TYPE_STRING}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "subStr", TYPE_STRING, 3, (valType[]){TYPE_STRING, TYPE_INT, TYPE_INT}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "ord", TYPE_INT, 2, (valType[]){TYPE_STRING, TYPE_INT}, true, true, false)) != 0) return err;
+    if ((err = symTableInsertFunc(t, "chr", TYPE_STRING, 1, (valType[]){TYPE_INT}, true, true, false)) != 0) return err;
+
+    return 0;
 }
 
 int symTableInsert(symTableS *t, const char *name, symKind kind, valType type) {
     int error = 0;
     t->root = symNodeInsert(t->root, name, kind, type, &error); 
     return error;
-}
-
-// Look up for a node with given name
-static symNodeS *symNodeLookUp(symNodeS *n, const char *name) {
-    if(n == NULL) return NULL;
-
-    int cmp = strcmp(name, n->name);
-    if(cmp == 0) return n;
-    if(cmp < 0)
-        n = symNodeLookUp(n->left, name);
-    if(cmp > 0)
-        n = symNodeLookUp(n->right, name);
-    return n;
-}
-
-symNodeS *symTableLookUp(symTableS *t, const char *name) {
-    return symNodeLookUp(t->root, name);
 }
 
 static void symNodeFree(symNodeS *n) {

@@ -7,7 +7,8 @@
 #include "error.h"
 #include <stdbool.h>
 
-
+// [AI] Claude (Anthropic): macro that calls a function and returns its error
+// code if it failed, prompt: "Prerob mi toto macro"
 // Calls a parser function and returns its error code if it failed
 #define TRY(call)          \
   do {                     \
@@ -35,37 +36,6 @@ bool isType(const int type) {
         case(TOKEN_TYPE_DOUBLE):
         case(TOKEN_TYPE_STRING):
         case(TOKEN_UNIT):
-            return true;
-        default:
-            return false;
-    }
-}
-
-// Is it operator
-bool isBinaryOperator(const int type) {
-    switch(type) {
-        case(TOKEN_DIV):
-        case(TOKEN_MUL):
-        case(TOKEN_PLUS):
-        case(TOKEN_MINUS):
-        case(TOKEN_LESS):
-        case(TOKEN_LESS_EQUAL):
-        case(TOKEN_GREATER):
-        case(TOKEN_GREATER_EQUAL):
-        case(TOKEN_EQUAL):
-        case(TOKEN_NOT_EQUAL):
-            return true;
-        default:
-            return false;
-    }
-}
-
-// Is it term
-bool isTerm(const int type) {
-    switch(type) {
-        case(TOKEN_NUM):
-        case(TOKEN_DOUBLE_NUM):
-        case(TOKEN_STRING):
             return true;
         default:
             return false;
@@ -121,6 +91,9 @@ bool isExprEnd(tokenType type) {
     }
 }
 //-------------------------------------------
+// [AI] Claude (Anthropic): temporary functions that skip an expression
+// until its end token, will be replaced by precedence analysis,
+// prompt: "Ako mam zatial riesit parsetermorcalling a exprrest ?"
 static int skipExpr(parserS *p) {
   while (!isExprEnd(p->current.type))
     TRY(advance(p));
@@ -310,6 +283,8 @@ int parseWhile(parserS *p) {
 }
 
 // <stmt>
+// [AI-assisted] Author's function, Claude (Anthropic) fixed token consuming
+// and added the expression branch, prompt: "Skontroluj mi kod."
 int parseStmt(parserS *p) {
     switch(p->current.type) {
         case(TOKEN_ID):

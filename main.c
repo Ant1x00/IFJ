@@ -9,6 +9,7 @@
 #include "scanner.h"
 #include <stdio.h>
 
+// [AI] Claude (Anthropic): prompt: "toto mam main uprav mi na to aby som to otestoval"
 int main(void) {
   if (scannerInit() != 0) {
     fprintf(stderr, "scannerInit failed\n");

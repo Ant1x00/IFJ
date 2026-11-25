@@ -3,7 +3,8 @@
 #include <string.h>
 #include "error.h"
 #include "parser.h"
-
+// [AI-assisted] Author's function, Claude (Anthropic) added string copy and
+// error handling, prompt: "Je tato funkcia dostatucujuca pre tokeny?"
 int advance(parserS *parser) {
     free(parser->previous.stringValue);
     parser->previous = parser->current;

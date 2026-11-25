@@ -25,6 +25,7 @@ static struct  {
   int pushback;
 } scanner;
 
+// [AI] Claude (Anthropic): readChar + pushback, prompt: "Vyries mi vracanie znaku na vstup."
 // Reads next char from stdin
 // and returns the stored pushback character
 static int readChar(void) {
@@ -88,6 +89,8 @@ static int indentStackTop(indentStackS *s) {
   return s->top->level;
 }
 
+// [AI-assisted] Author's function, Claude (Anthropic) fixed the space counting
+// loop and added skipping of comment-only lines, prompt: code review + "Chyba mi nejake osetrenie?"
 static int handleLineStart(tokenS *token) {
   int c;
   int count;
