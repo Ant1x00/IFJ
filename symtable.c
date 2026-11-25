@@ -10,6 +10,71 @@ static char *copyString(const char *s) {
     return c;
 }
 
+void scopeStackInit(scopeStackS *s) {
+    s->top = NULL;
+}
+
+bool scopeStackEmpty(scopeStackS *s) {
+    return s->top == NULL;
+}
+
+int scopeStackPush(scopeStackS *s) {
+    scopeNodeS *push = (scopeNodeS*)calloc(1,sizeof(scopeNodeS));
+    if(push == NULL)
+        return ERR_INTERNAL;
+    symTableInit(&push->table);
+    push->next = s->top;
+    s->top = push;
+    return 0;
+}
+
+int scopeStackInsert(scopeStackS *s, const char *name, symKind kind, valType type) {
+    if(scopeStackEmpty(s)) return ERR_INTERNAL;
+    int retVal = symTableInsert(&s->top->table, name, kind, type);
+    return retVal;
+}
+
+symNodeS *scopeStackLookUp(scopeStackS *s, const char *name) {
+    scopeNodeS *tmp = s->top;
+    while(tmp != NULL) {
+        symNodeS *retVal = symTableLookUp(&tmp->table, name);
+        if(retVal != NULL) return retVal;
+        tmp = tmp->next;
+    }
+    return NULL;
+}
+
+void scopeStackPop(scopeStackS *s) {
+    if(scopeStackEmpty(s))
+        return;
+    scopeNodeS *pop = s->top;
+    s->top = pop->next;
+    symTableFree(&pop->table);
+    free(pop);
+}
+
+void scopeStackFree(scopeStackS *s) {
+    while(!scopeStackEmpty(s)) {
+        scopeStackPop(s);
+    }
+}
+
+// Look up for a node with given name
+static symNodeS *symNodeLookUp(symNodeS *n, const char *name) {
+    if(n == NULL) return NULL;
+
+    int cmp = strcmp(name, n->name);
+    if(cmp == 0) return n;
+    if(cmp < 0)
+        n = symNodeLookUp(n->left, name);
+    if(cmp > 0)
+        n = symNodeLookUp(n->right, name);
+    return n;
+}
+
+symNodeS *symTableLookUp(symTableS *t, const char *name) {
+    return symNodeLookUp(t->root, name);
+}
 
 // Initiation of symtable 
 void symTableInit(symTableS *t) {
