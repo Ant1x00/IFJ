@@ -1,27 +1,57 @@
+/**
+* IFJ 2026/27
+*
+* Implementation of expression parser.
+*
+* @author xadamo04
+*/
+
 #ifndef EXPR_PARSER
 #define EXPR_PARSER
 
-enum {
-    PREC_IDENTIFIER,
-    PREC_STRING,
+#include "parser.h"
+#include "ast.h"
 
-    // Operands
-    PREC_MUL,
-    PREC_DIV,
-    PREC_PLUS,
-    PREC_MINUS,
+typedef enum {
+    ERR,  // error
+    G,  // greater >
+    L,  // less  <
+    EQ, // equal ==
+    END // end of expression
+} Precedence_Letter;
+// [AI] Claude (Anthropic): indexes of precedence table in order of its rows,
+// prompt: "Sprav enum indexov precedencnej tabulky v poradi jej riadkov."
+// Index of row/column in precedence table (order must match precTable)
+typedef enum {
+    PREC_UNARY,       // unary + -, !
+    PREC_MUL_DIV,     // * /
+    PREC_PLUS_MINUS,  // binary + -
+    PREC_REL,         // < <= > >=
+    PREC_EQ,          // == !=
+    PREC_AND,         // &&
+    PREC_OR,          // ||
+    PREC_LPAREN,      // (
+    PREC_RPAREN,      // )
+    PREC_ID,          // ID, literals, true, false
+    PREC_DOLLAR,      // bottom of stack / end of expression
+    PREC_COUNT        // size of the table, must stay last
+} precIndex;
 
-    // Parent
-    PREC_LPARENT,
-    PREC_RPARENT,
+// [AI] Claude (Anthropic): interface of the expression parser,
+// prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial bez AST, a pripoj ju k parseru."
 
-    // Bool
-    PREC_GREATER,
-    PREC_LESSER,
-    PREC_LESSER_EQUEAL,
-    PREC_GREATER_EQUEAL,
-    PREC_EQUEAL,
-    PREC_NOT_EQUEAL,
-};
+/**
+ * Parses an expression starting with p->current using precedence analysis.
+ * After success p->current is the first token after the expression
+ * (then, do, EOL, ...), it is not consumed.
+ * Returns 0 on success, ERR_SYN on syntax error, or error of scanner.
+ */
+int parseExpression(parserS *p, astNode **out);
+
+/**
+ * Same as parseExpression, but the first operand (ID) was already read
+ * by the parser and is given in first (rule <expr_rest>).
+ */
+int parseExpressionFrom(parserS *p, const tokenS *first, astNode **out);
 
 #endif  // EXPR_PARSER
