@@ -8,6 +8,7 @@
 #include "parser.h"
 #include "scanner.h"
 #include <stdio.h>
+#include "ast.h"
 
 // [AI] Claude (Anthropic): prompt: "toto mam main uprav mi na to aby som to otestoval"
 int main(void) {
@@ -16,10 +17,11 @@ int main(void) {
     return ERR_INTERNAL;
   }
 
-  int result = parse();
+    astNode *program = NULL;
+    int result = parse(&program);
 
   scannerFree();
-
+  astFreeAll();
   // Debug output to stderr, does not affect generated code on stdout
   if (result != 0)
     fprintf(stderr, "Error %d\n", result);

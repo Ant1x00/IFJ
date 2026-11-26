@@ -524,7 +524,7 @@ int parseFunctions(parserS *p, astNode **out) {
     return ERR_SYN;
 }
 
-int parse(void) {
+int parse(astNode **program) {
     parserS parser;
     parser.current.stringValue = NULL;
     parser.previous.stringValue = NULL;
@@ -540,9 +540,9 @@ int parse(void) {
         result = parseFunctions(&parser, &root->left);
     if(result == 0)
         result = expect(&parser, TOKEN_EOF);
-    astFreeAll();
     free(parser.current.stringValue);
     free(parser.previous.stringValue);
     strFree(&parser.buffer);
+    *program = root;
     return result;
 }
