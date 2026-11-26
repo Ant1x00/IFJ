@@ -22,5 +22,4 @@
  *         ERR_INTERNAL on memory allocation failure
  */
 int advance(parserS *p);
-
-#endif 
+#endif // TOKEN_H
