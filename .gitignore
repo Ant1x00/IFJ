@@ -1,0 +1,8 @@
+# IDE settings (CLion)
+.idea/
+cmake-build-*/
+
+# Build outputs
+my_program
+*.exe
+*.o
