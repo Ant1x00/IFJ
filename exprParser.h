@@ -39,6 +39,7 @@ typedef enum {
 
 // [AI] Claude (Anthropic): interface of the expression parser,
 // prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial bez AST, a pripoj ju k parseru."
+// Parameter out (root of AST) was added by the author.
 
 /**
  * Parses an expression starting with p->current using precedence analysis.

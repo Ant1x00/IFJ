@@ -31,8 +31,11 @@ static const int precTable[PREC_COUNT][PREC_COUNT] = {
 // clang-format on
 
 // [AI] Claude (Anthropic): stack, main loop and reductions of the precedence
-// analysis (without AST for now), prompt: "Napis precedencnu analyzu podla
+// analysis (originally without AST), prompt: "Napis precedencnu analyzu podla
 // mojej tabulky, zatial bez AST, a pripoj ju k parseru."
+// Building of AST in the analysis was written by the author, not by AI:
+// fields ast and terminal of stack items, leaves for operands in the main
+// loop, AST nodes in reduce() and returning the root through out parameter.
 
 // Kind of item on the precedence stack
 typedef enum {
@@ -323,10 +326,10 @@ static int precAnalysis(parserS *p, const tokenS *first, astNode **out) {
                     leaf = astNew(AST_ID, text);
                 }
                 else if (inType == TOKEN_TRUE){
-                    leaf = astNew(AST_LITERAL, "true");
+                    leaf = astNew(AST_LITERAL, p->current.stringValue);
                 }
                 else if (inType == TOKEN_FALSE){
-                    leaf = astNew(AST_LITERAL, "false");
+                    leaf = astNew(AST_LITERAL, p->current.stringValue);
                 }
                 else{
                     leaf = astNew(AST_LITERAL, text);

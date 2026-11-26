@@ -1,3 +1,15 @@
+/**
+ * IFJ 2026/27
+ *
+ * Syntax analysis by recursive descent (LL grammar), building of AST.
+ *
+ * @author xadamo04
+ * @author xantalm00
+ *
+ * Recursive descent and building of AST for statements, blocks, functions
+ * and program were written by the xadamo04. Parts written or changed by AI
+ * are marked with [AI] / [AI-assisted] comments.
+ */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -7,7 +19,7 @@
 #include "error.h"
 #include "exprParser.h"
 #include <stdbool.h>
-
+#include "ast.h"
 // [AI] Claude (Anthropic): macro that calls a function and returns its error
 // code if it failed, prompt: "Prerob mi toto macro"
 // Calls a parser function and returns its error code if it failed
@@ -19,8 +31,8 @@
   } while (0)
 
 // Function declaration
-int parseStmt(parserS *p);
-int parseBlock(parserS *p);
+int parseStmt(parserS *p, astNode **out);
+int parseBlock(parserS *p, astNode **out);
 
 static int expect(parserS *p, tokenType type) {
     if (p->current.type != type) {
@@ -41,6 +53,23 @@ bool isType(const int type) {
             return true;
         default:
             return false;
+    }
+}
+// Converts token of type (Int, Double, ...) to valType
+static valType tokenToValType(tokenType type) {
+    switch (type) {
+        case TOKEN_TYPE_INT:
+            return TYPE_INT;
+        case TOKEN_TYPE_DOUBLE:
+            return TYPE_DOUBLE;
+        case TOKEN_TYPE_STRING:
+            return TYPE_STRING;
+        case TOKEN_TYPE_BOOLEAN:
+            return TYPE_BOOL;
+        case TOKEN_UNIT:
+            return TYPE_UNIT;
+        default:
+            return TYPE_UNKNOWN;
     }
 }
 
@@ -92,41 +121,61 @@ bool isStmtStart(const int type) {
 // [AI] Claude (Anthropic): function call and connection of precedence
 // analysis, prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial
 // bez AST, a pripoj ju k parseru."
-
+// Building of AST in these functions (out parameters, leaves of terms,
+// AST_CALL node with list of arguments) was written by the author, not by AI.
+//
 // <expr>: expression parsed by precedence analysis
-static int parseExpr(parserS *p) {
+static int parseExpr(parserS *p, astNode **out) {
   if (!isExprStart(p->current.type))
     return ERR_SYN;
-  astNode *tmp = NULL;
-  return parseExpression(p, &tmp);
+  return parseExpression(p, out);
 }
 
 // Term (literal, ID or unit literal ()), argument of a call in basic version
-static int parseTerm(parserS *p) {
+static int parseTerm(parserS *p,astNode **out) {
   switch (p->current.type) {
   case TOKEN_ID:
   case TOKEN_NUM:
   case TOKEN_DOUBLE_NUM:
   case TOKEN_STRING:
   case TOKEN_TRUE:
-  case TOKEN_FALSE:
+  case TOKEN_FALSE:{
+    astNode *leaf = NULL;
+    if (p->current.type == TOKEN_ID)
+    leaf = astNew(AST_ID, p->current.stringValue);
+    else{
+    leaf = astNew(AST_LITERAL, p->current.stringValue);
+    }
+    if (leaf == NULL)
+        return ERR_INTERNAL;
+    if (p->current.type != TOKEN_ID)
+        leaf->op = p->current.type;
+    *out = leaf;
     return advance(p);
-  case TOKEN_LPAREN:
+  }
+  case TOKEN_LPAREN:{
     // Unit literal ()
+    astNode *unitNode = astNew(AST_LITERAL, NULL);
+    if (unitNode == NULL)
+        return ERR_INTERNAL;
+    unitNode->op = TOKEN_UNIT;
+    *out = unitNode;
     TRY(advance(p));
     return expect(p, TOKEN_RPAREN);
-  default:
+  }default:
     return ERR_SYN;
   }
 }
 
 // Arguments of a call, '(' was already read, ends after ')'
 // args: term {, term} with optional trailing comma before new line
-static int parseCallArgs(parserS *p) {
+static int parseCallArgs(parserS *p, astNode *call) {
   if (p->current.type == TOKEN_RPAREN)
     return advance(p);
   while (1) {
-    TRY(parseTerm(p));
+    astNode *arg = NULL;
+    TRY(parseTerm(p, &arg));
+    astAppend(&call->left, arg);
     if (p->current.type == TOKEN_RPAREN)
       return advance(p);
     TRY(expect(p, TOKEN_COMMA));
@@ -137,26 +186,33 @@ static int parseCallArgs(parserS *p) {
 }
 
 // <term_or_calling>: function call or expression
-static int parseTermOrCalling(parserS *p) {
+static int parseTermOrCalling(parserS *p, astNode **out) {
   if (p->current.type == TOKEN_ID) {
     TRY(advance(p));
     // ID ( ... ) is a function call
     if (p->current.type == TOKEN_LPAREN) {
+      astNode *call = astNew(AST_CALL, p->previous.stringValue);
+      if (call == NULL)
+          return ERR_INTERNAL;
       TRY(advance(p));
-      return parseCallArgs(p);
+      TRY(parseCallArgs(p, call));
+      *out = call;
+      return 0;
     }
+
     // Otherwise expression starting with already read ID
-    astNode *tmp = NULL;
-    return parseExpressionFrom(p, &p->previous, &tmp);
+
+    return parseExpressionFrom(p, &p->previous, out);
   }
-  return parseExpr(p);
+  return parseExpr(p, out);
 }
 //------------------------------------
 
 // <ret_expr>
-int parseRetExpr(parserS *p) {
-  if (isExprStart(p->current.type))
-    return parseTermOrCalling(p);
+int parseRetExpr(parserS *p, astNode **out) {
+  if (isExprStart(p->current.type)){
+    return parseTermOrCalling(p, out);
+  }
   if (p->current.type == TOKEN_SEMICOLONE ||
       p->current.type == TOKEN_EOL ||
       p->current.type == TOKEN_DEDENT)
@@ -202,24 +258,29 @@ int parseMain(parserS *p, bool *isMain) {
 }
 
 // Check param and it's type
-int parseParam(parserS *p) {
+int parseParam(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_ID));
+    astNode *node = astNew(AST_PARAM, p->previous.stringValue);
+    if (node == NULL)
+        return ERR_INTERNAL;
     TRY(expect(p, TOKEN_2DOT));
     if(isType(p->current.type) == false)
         return ERR_SYN;
+    node->declType = tokenToValType(p->current.type);
+    *out = node;
     return advance(p);
 }
 
 // Check through all parametrs  
-int parseParamRest(parserS *p) {
+int parseParamRest(parserS *p, astNode **out) {
     if(p->current.type == TOKEN_COMMA) {
         TRY(advance(p));            // consume ','
         // [AI] Claude (Anthropic): prompt: "Povol koncovu ciarku, len ak je pred zatvorkou novy riadok."
         // Trailing comma is allowed only with a new line before ')'
         if(p->current.type == TOKEN_RPAREN)
             return p->current.newLineBefore ? 0 : ERR_SYN;
-        TRY(parseParam(p));
-        return parseParamRest(p);
+        TRY(parseParam(p, out));
+        return parseParamRest(p, &(*out)->next);
     }
     if(p->current.type == TOKEN_RPAREN)
         return 0;
@@ -227,10 +288,10 @@ int parseParamRest(parserS *p) {
 }
 
 // Check all parametrs 
-int parseParams(parserS *p) {
+int parseParams(parserS *p, astNode **out) {
     if(p->current.type == TOKEN_ID) {
-        TRY(parseParam(p));
-        return parseParamRest(p);
+        TRY(parseParam(p, out));
+        return parseParamRest(p, &(*out)->next);
     }
     if(p->current.type == TOKEN_RPAREN)
         return 0;
@@ -238,32 +299,35 @@ int parseParams(parserS *p) {
 }
 
 // Check return value
-int parseRetVal(parserS *p) {
+int parseRetVal(parserS *p , valType *type) {
     if(p->current.type == TOKEN_2DOT) {
         TRY(advance(p));
         if(isType(p->current.type) == false)
             return ERR_SYN;
+        *type = tokenToValType(p->current.type);
         return advance(p);
     }
-    if(p->current.type == TOKEN_ASSIGN) 
+    if(p->current.type == TOKEN_ASSIGN){
+        *type = TYPE_UNKNOWN;  // default return type is Unit
         return 0;
+    }
     return ERR_SYN;
 }
 
 // <stmts_else> -> EOL | ; | eps
-int parseStmtsElse(parserS *p) {
-    if(isStmtStart(p->current.type)) return parseStmt(p);
+int parseStmtsElse(parserS *p, astNode **out) {
+    if(isStmtStart(p->current.type)) return parseStmt(p, out);
     if(p->current.type == TOKEN_DEDENT)
         return 0;
     return ERR_SYN;
 }
 
 // <stmts> -> ; | EOL | eps
-int parseStmts(parserS *p) {
+int parseStmts(parserS *p, astNode **out) {
     if((p->current.type == TOKEN_SEMICOLONE) ||
         (p->current.type == TOKEN_EOL)) {
         TRY(advance(p));
-        return parseStmtsElse(p);
+        return parseStmtsElse(p, out);
     }
     if(p->current.type == TOKEN_DEDENT)
         return 0;
@@ -273,135 +337,187 @@ int parseStmts(parserS *p) {
 // <id_stmt> -> = <term_or_calling> | ( <args> ) | <expr_rest>
 // [AI] Claude (Anthropic) added call statement and precedence analysis,
 // prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial bez AST, a pripoj ju k parseru."
-int parseIdStmt(parserS *p) {
+// AST nodes (AST_ASSIGN, AST_CALL) and out parameter were added by the author.
+int parseIdStmt(parserS *p, astNode **out) {
     if(p->current.type == TOKEN_ASSIGN) {
+        astNode *node = astNew(AST_ASSIGN, p->previous.stringValue);
+        if (node == NULL)
+            return ERR_INTERNAL;
         TRY(advance(p));
-        return parseTermOrCalling(p);
+
+        TRY(parseTermOrCalling(p, &node->left));
+        *out = node;
+        return 0;
     }
     // Call statement ID ( args )
     if(p->current.type == TOKEN_LPAREN) {
+        astNode *call = astNew(AST_CALL, p->previous.stringValue);
+        if (call == NULL)
+            return ERR_INTERNAL;
         TRY(advance(p));
-        return parseCallArgs(p);
+        TRY(parseCallArgs(p, call));
+        *out = call;
+        return 0;
     }
     // Expression whose first ID was already read
-    astNode *tmp = NULL;
-    return parseExpressionFrom(p, &p->previous, &tmp);
+    return parseExpressionFrom(p, &p->previous, out);
 }
 
 // <var>
-int parseVar(parserS *p) {
+int parseVar(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_VAR));
     TRY(expect(p, TOKEN_ID));
-    TRY(parseRetVal(p));
+    astNode *node = astNew(AST_VAR, p->previous.stringValue);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseRetVal(p, &node->declType));
     TRY(expect(p, TOKEN_ASSIGN));
-    return parseTermOrCalling(p);
+    TRY(parseTermOrCalling(p, &node->left));
+    *out = node;
+    return 0;
 }
 
 // <val>
-int parseVal(parserS *p) {
+int parseVal(parserS *p,astNode **out) {
     TRY(expect(p, TOKEN_VAL));
     TRY(expect(p, TOKEN_ID));
-    TRY(parseRetVal(p));
+    astNode *node = astNew(AST_VAL, p->previous.stringValue);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseRetVal(p, &node->declType));
     TRY(expect(p, TOKEN_ASSIGN));
-    return parseTermOrCalling(p);
+    TRY(parseTermOrCalling(p, &node->left));
+    *out = node;
+    return 0;
+
 }
 
 // <return>
-int parseReturn(parserS *p) {
+int parseReturn(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_RETURN));
-    return parseRetExpr(p);
+    astNode *node = astNew(AST_RETURN, NULL);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseRetExpr(p, &node->left));
+    *out = node;
+    return 0;
 }
 
 // <if>
-int parseIf(parserS *p) {
+int parseIf(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_IF));
-    TRY(parseExpr(p));
+    astNode *node = astNew(AST_IF, NULL);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseExpr(p, &node->left));
     TRY(expect(p, TOKEN_THEN));
-    TRY(parseBlock(p));
+    TRY(parseBlock(p, &node->right));
     TRY(expect(p, TOKEN_ELSE));
-    return parseBlock(p);
+    TRY(parseBlock(p, &node->third));
+    *out = node;
+    return 0;
 }
 
 // <while>
-int parseWhile(parserS *p) {
+int parseWhile(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_WHILE));
-    TRY(parseExpr(p));
+    astNode *node = astNew(AST_WHILE, NULL);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseExpr(p, &node->left));
     TRY(expect(p, TOKEN_DO));
-    return parseBlock(p);
+    TRY(parseBlock(p, &node->right));
+    *out = node;
+    return 0;
 }
 
 // <stmt>
 // [AI-assisted] Author's function, Claude (Anthropic) fixed token consuming
 // and added the expression branch, prompt: "Skontroluj mi kod."
-int parseStmt(parserS *p) {
+// Chaining of statements into AST list (next) was written by the author.
+int parseStmt(parserS *p, astNode **out) {
     switch(p->current.type) {
         case(TOKEN_ID):
             TRY(advance(p));
-            TRY(parseIdStmt(p));    
-            return parseStmts(p);
+            TRY(parseIdStmt(p, out));
+            return parseStmts(p,&(*out)->next);
         case(TOKEN_VAR):
-            TRY(parseVar(p));
-            return parseStmts(p);
+            TRY(parseVar(p, out));
+            return parseStmts(p,&(*out)->next);
         case(TOKEN_VAL):
-            TRY(parseVal(p));
-            return parseStmts(p);
+            TRY(parseVal(p, out));
+            return parseStmts(p,&(*out)->next);
         case(TOKEN_RETURN):
-            TRY(parseReturn(p));
-            return parseStmts(p);
-        case(TOKEN_IF):
-            TRY(parseIf(p));
-            return parseStmtsElse(p);
-        case(TOKEN_WHILE):
-            TRY(parseWhile(p));
-            return parseStmtsElse(p);
+            TRY(parseReturn(p, out));
+            return parseStmts(p,&(*out)->next);
+        case(TOKEN_IF):{
+            TRY(parseIf(p, out));
+            return parseStmtsElse(p,&(*out)->next);
+        }
+        case(TOKEN_WHILE):{
+            TRY(parseWhile(p, out));
+            return parseStmtsElse(p,&(*out)->next);
+        }
         default:
             // Expression statement, it can not start with an operator
             if (isStmtStart(p->current.type)) {
-                TRY(parseExpr(p));
-                return parseStmts(p);
+                TRY(parseExpr(p, out));
+                return parseStmts(p,&(*out)->next);
             }
             return ERR_SYN;
     }
 }
 
 // <block>
-int parseBlock(parserS *p) {
+int parseBlock(parserS *p, astNode **out) {
     TRY(expect(p, TOKEN_EOL));
     TRY(expect(p, TOKEN_INDENT));
-    TRY(parseStmt(p));
-    return expect(p, TOKEN_DEDENT);;
+    astNode *node =astNew(AST_BLOCK, NULL);
+    if (node == NULL)
+        return ERR_INTERNAL;
+    TRY(parseStmt(p, &node->left));
+    TRY(expect(p, TOKEN_DEDENT));
+    *out = node;
+    return 0;
 }
 
 // <body>
-int parseBody(parserS *p) {
-    if (p->current.type == TOKEN_EOL)
-        return parseBlock(p);
+int parseBody(parserS *p, astNode **out) {
+    if (p->current.type == TOKEN_EOL){
+        return parseBlock(p, out);
+    }
     if (isExprStart(p->current.type)) {   // one-line body
-        TRY(parseTermOrCalling(p));
+        TRY(parseTermOrCalling(p, out));
         return expect(p, TOKEN_EOL);
     }
     return ERR_SYN;
 }
 
 // <function> 
-int parseFunction(parserS *p) {
+int parseFunction(parserS *p, astNode **out) {
     bool isMain;
     TRY(parseMain(p, &isMain));
     TRY(expect(p, TOKEN_DEF));
     TRY(expect(p, TOKEN_ID));
+    astNode *root = astNew(AST_FUNC, p->previous.stringValue);
+    if (root == NULL)
+        return ERR_INTERNAL;
+    root->isMain = isMain;
     TRY(expect(p, TOKEN_LPAREN));
-    TRY(parseParams(p));
+    TRY(parseParams(p, &root->left));
     TRY(expect(p, TOKEN_RPAREN));
-    TRY(parseRetVal(p));                  
+    TRY(parseRetVal(p , &root->declType));
     TRY(expect(p, TOKEN_ASSIGN));
-    return parseBody(p);
+    TRY(parseBody(p, &root->right));
+    *out = root;
+    return 0;
 }
 
 // <functions>
-int parseFunctions(parserS *p) {
+int parseFunctions(parserS *p, astNode **out) {
     if (p->current.type == TOKEN_MAIN || p->current.type == TOKEN_DEF) {
-        TRY(parseFunction(p));
-        return parseFunctions(p);
+        TRY(parseFunction(p, out));
+        return parseFunctions(p, &(*out)->next);
     }
     if (p->current.type == TOKEN_EOF)
         return 0;                           
@@ -412,17 +528,19 @@ int parse(void) {
     parserS parser;
     parser.current.stringValue = NULL;
     parser.previous.stringValue = NULL;
+    astNode *root = astNew(AST_PROGRAM, NULL);
+    if (root == NULL)
+        return ERR_INTERNAL;
     if(strInit(&parser.buffer) != 0)
         return ERR_INTERNAL;
-
     int result = advance(&parser);
     if(result == 0)
         result = parseProlog(&parser);
     if(result == 0)
-        result = parseFunctions(&parser);
+        result = parseFunctions(&parser, &root->left);
     if(result == 0)
         result = expect(&parser, TOKEN_EOF);
-
+    astFreeAll();
     free(parser.current.stringValue);
     free(parser.previous.stringValue);
     strFree(&parser.buffer);
