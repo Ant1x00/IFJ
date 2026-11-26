@@ -9,6 +9,7 @@
 #include "scanner.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include "codegen.h"
 // [AI] Claude (Anthropic): prompt: "toto mam main uprav mi na to aby som to otestoval"
 int main(void) {
   if (scannerInit() != 0) {
@@ -25,7 +26,8 @@ int main(void) {
   // e.g. IFJ_AST=1 ./my_program < file (stdout stays clean for the code)
   if (result == 0 && getenv("IFJ_AST") != NULL)
     astPrint(program, 0);
-
+  if (result == 0)
+    result = generate(program);
   // TODO semantic analysis and code generation (use program here)
 
   astFreeAll();
