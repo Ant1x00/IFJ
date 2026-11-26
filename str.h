@@ -1,5 +1,5 @@
 /**
- * IFJ 2025/26
+ * IFJ 2026/27
  *
  * dynamic length string
  *

@@ -1,23 +1,35 @@
+/**
+ * IFJ 2026/27
+ *
+ * Table of symbols implemented as a height-balanced binary search
+ * tree (AVL) and a stack of scopes (one table for every block).*
+ * 
+ * @author xantalm00
+ */
 #include <stdio.h>
 #include "symtable.h"
 #include <string.h>
 #include <malloc.h>
 #include "error.h"
 
+// Returns a copy of string s, NULL if allocation failed
 static char *copyString(const char *s) {
     char *c = malloc(strlen(s) + 1);
     if (c) strcpy(c, s);
     return c;
 }
 
+// Initializes an empty stack of scopes
 void scopeStackInit(scopeStackS *s) {
     s->top = NULL;
 }
 
+// Returns true if there is no scope
 bool scopeStackEmpty(scopeStackS *s) {
     return s->top == NULL;
 }
 
+// Opens a new scope (start of a block) with an empty table
 int scopeStackPush(scopeStackS *s) {
     scopeNodeS *push = (scopeNodeS*)calloc(1,sizeof(scopeNodeS));
     if(push == NULL)
@@ -28,12 +40,16 @@ int scopeStackPush(scopeStackS *s) {
     return 0;
 }
 
+// Inserts a symbol to the current (top) scope,
+// returns ERR_SEM_REDEF if it already exists in this scope
 int scopeStackInsert(scopeStackS *s, const char *name, symKind kind, valType type) {
     if(scopeStackEmpty(s)) return ERR_INTERNAL;
     int retVal = symTableInsert(&s->top->table, name, kind, type);
     return retVal;
 }
 
+// Looks the symbol up from the innermost scope to the outermost,
+// returns NULL if it is not defined
 symNodeS *scopeStackLookUp(scopeStackS *s, const char *name) {
     scopeNodeS *tmp = s->top;
     while(tmp != NULL) {
@@ -44,6 +60,7 @@ symNodeS *scopeStackLookUp(scopeStackS *s, const char *name) {
     return NULL;
 }
 
+// Closes the current scope (end of a block) and frees its table
 void scopeStackPop(scopeStackS *s) {
     if(scopeStackEmpty(s))
         return;
@@ -53,13 +70,14 @@ void scopeStackPop(scopeStackS *s) {
     free(pop);
 }
 
+// Closes all scopes
 void scopeStackFree(scopeStackS *s) {
     while(!scopeStackEmpty(s)) {
         scopeStackPop(s);
     }
 }
 
-// Look up for a node with given name
+// Searches the subtree by name (left = smaller, right = bigger)
 static symNodeS *symNodeLookUp(symNodeS *n, const char *name) {
     if(n == NULL) return NULL;
 
@@ -72,20 +90,23 @@ static symNodeS *symNodeLookUp(symNodeS *n, const char *name) {
     return n;
 }
 
+// Returns node with given name, NULL if not found
 symNodeS *symTableLookUp(symTableS *t, const char *name) {
     return symNodeLookUp(t->root, name);
 }
 
-// Initiation of symtable 
+// Initializes an empty table
 void symTableInit(symTableS *t) {
     t->root = NULL;
 }
 
+// Height of subtree, 0 for empty
 static int symNodeHigh(symNodeS *node) {
     if(node == NULL) return 0;
     return node->height;
 }
 
+// Right rotation: left child becomes the root of subtree
 static symNodeS *rightRotate(symNodeS *node){
     symNodeS *tmp = node;
     node = node->left;
@@ -98,6 +119,7 @@ static symNodeS *rightRotate(symNodeS *node){
     return node;
 }
 
+// Left rotation: right child becomes the root of subtree
 static symNodeS *leftRotate(symNodeS *node) {
     symNodeS *tmp = node;
     node = node->right;
@@ -110,6 +132,8 @@ static symNodeS *leftRotate(symNodeS *node) {
     return node;
 }
 
+// Rebalances node with balance factor +-2 (cases LL, LR, RR, RL),
+// returns the new root of subtree
 static symNodeS *symNodeRotate(symNodeS *node, int hight) {
     if(hight == 2 && symNodeHigh(node->left->left) - symNodeHigh(node->left->right) > 0) {
         node = rightRotate(node);
@@ -133,7 +157,8 @@ static symNodeS *symNodeRotate(symNodeS *node, int hight) {
     return node;
 }
 
-// Insert val/var 
+// Inserts a new node recursively and rebalances on the way back,
+// *error = ERR_SEM_REDEF if name exists, ERR_INTERNAL if malloc failed
 static symNodeS *symNodeInsert(symNodeS *node, const char *name, symKind kind, valType type, int *error) {
     if(node == NULL) {
         symNodeS *n = (symNodeS*)calloc(1, sizeof(symNodeS));
@@ -177,7 +202,7 @@ static symNodeS *symNodeInsert(symNodeS *node, const char *name, symKind kind, v
     return node; 
 }
 
-
+// Inserts a function and its signature (types of parameters are copied)
 int symTableInsertFunc(symTableS *t, const char *name, 
                        valType returnType, int paramCount, 
                        const valType *paramTypes, bool explicitReturnType,
@@ -205,6 +230,7 @@ int symTableInsertFunc(symTableS *t, const char *name,
     return 0;
 }
 
+// Inserts all built-in functions of IFJ26
 int symTableAddBuiltIns(symTableS *t) {
     int err = 0;
 
@@ -222,12 +248,14 @@ int symTableAddBuiltIns(symTableS *t) {
     return 0;
 }
 
+// Inserts a symbol (variable, val, parameter), returns error code
 int symTableInsert(symTableS *t, const char *name, symKind kind, valType type) {
     int error = 0;
     t->root = symNodeInsert(t->root, name, kind, type, &error); 
     return error;
 }
 
+// Frees subtree in postorder (children first)
 static void symNodeFree(symNodeS *n) {
     if(n != NULL) {
         // Check left and right
@@ -240,7 +268,7 @@ static void symNodeFree(symNodeS *n) {
     }
 }
 
-// Free symtable 
+// Frees the whole table
 void symTableFree(symTableS *t) {
     symNodeFree(t->root);
     t->root = NULL;

@@ -1,5 +1,5 @@
 /**
- * IFJ 2025/26
+ * IFJ 2026/27
  *
  * lexical analyzator
  *
@@ -118,7 +118,20 @@ typedef struct indentStack{
  */
 int getNextToken(string *buffer, tokenS *token);
 
+/**
+ * @brief Initializes the scanner.
+ *
+ * Creates the indentation stack with base level 0 and sets the initial
+ * state. Must be called before the first call of getNextToken.
+ *
+ * @return 0 on success, ERR_INTERNAL on memory allocation failure
+ */
 int scannerInit(void);
 
+/**
+ * @brief Frees memory used by the scanner (indentation stack).
+ *
+ * Should be called after parsing is finished, also after an error.
+ */
 void scannerFree(void);
 #endif

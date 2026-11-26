@@ -27,7 +27,7 @@ static struct  {
 
 // [AI] Claude (Anthropic): readChar + pushback, prompt: "Vyries mi vracanie znaku na vstup."
 // Reads next char from stdin
-// and returns the stored pushback character
+// Returns pushback char if stored, otherwise next char from stdin
 static int readChar(void) {
   if (scanner.pushback != NO_PUSHBACK) {
     int c = scanner.pushback;
@@ -37,7 +37,7 @@ static int readChar(void) {
   return getc(stdin);
 }
 
-// Push in to indent stack
+// Push new indent level
 static int indentStackPush(indentStackS *s, int indent) {
   indentNodeS* value = (indentNodeS*)malloc(sizeof(indentNodeS));
   if(value == NULL) return ERR_INTERNAL;
@@ -48,7 +48,7 @@ static int indentStackPush(indentStackS *s, int indent) {
   return 0;
 }
 
-// Initiate indent stack
+// Create indent stack with base level 0
 static indentStackS* indentStackInit(void) {
   indentStackS *s = (indentStackS*)malloc(sizeof(indentStackS)); 
   if (s == NULL) return NULL;
@@ -74,7 +74,7 @@ static void indentFreeStack(indentStackS *s) {
   free(s);
 }
 
-// Pop from stack
+// Remove top level (level 0 stays)
 static void indentStackPop(indentStackS *s) {
   if (s->top == NULL) return;
   if (s->top->level == 0) return;
@@ -84,7 +84,7 @@ static void indentStackPop(indentStackS *s) {
   free(remove);
 }
 
-// Return top of stack
+// Returns curretnt indent level
 static int indentStackTop(indentStackS *s) {
   return s->top->level;
 }
