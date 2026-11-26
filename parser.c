@@ -5,6 +5,7 @@
 #include "token.h"
 #include "scanner.h"
 #include "error.h"
+#include "exprParser.h"
 #include <stdbool.h>
 
 // [AI] Claude (Anthropic): macro that calls a function and returns its error
@@ -35,6 +36,7 @@ bool isType(const int type) {
         case(TOKEN_TYPE_INT):
         case(TOKEN_TYPE_DOUBLE):
         case(TOKEN_TYPE_STRING):
+        case(TOKEN_TYPE_BOOLEAN):
         case(TOKEN_UNIT):
             return true;
         default:
@@ -42,21 +44,30 @@ bool isType(const int type) {
     }
 }
 
+// [AI] Claude (Anthropic): expression start updated for BOOLTHEN, statement
+// start without operators, prompt: "Napis precedencnu analyzu podla mojej
+// tabulky, zatial bez AST, a pripoj ju k parseru."
+// Token can start an expression
 bool isExprStart(const int type) {
     switch(type) {
         case(TOKEN_ID):
         case(TOKEN_NUM):
         case(TOKEN_DOUBLE_NUM):
         case(TOKEN_STRING):
+        case(TOKEN_TRUE):
+        case(TOKEN_FALSE):
         case(TOKEN_LPAREN):
         case(TOKEN_PLUS):
         case(TOKEN_MINUS):
+        case(TOKEN_NOT):
             return true;
         default:
             return false;
     }
 }
 
+// Token can start a statement
+// (logical line can not start with an operator, specification 1.2)
 bool isStmtStart(const int type) {
     switch(type) {
         case(TOKEN_ID):
@@ -66,54 +77,78 @@ bool isStmtStart(const int type) {
         case(TOKEN_WHILE):
         case(TOKEN_RETURN):
         case(TOKEN_LPAREN):
-        case(TOKEN_PLUS):
-        case(TOKEN_MINUS):
         case(TOKEN_NUM):
         case(TOKEN_DOUBLE_NUM):
         case(TOKEN_STRING):
+        case(TOKEN_TRUE):
+        case(TOKEN_FALSE):
             return true;
         default:
             return false;
     }
 }
 
-bool isExprEnd(tokenType type) {
-    switch (type) {
-        case TOKEN_THEN:
-        case TOKEN_DO:
-        case TOKEN_EOL:
-        case TOKEN_SEMICOLONE:
-        case TOKEN_DEDENT:
-        case TOKEN_EOF:
-            return true;
-        default:
-            return false;
-    }
-}
 //-------------------------------------------
-// [AI] Claude (Anthropic): temporary functions that skip an expression
-// until its end token, will be replaced by precedence analysis,
-// prompt: "Ako mam zatial riesit parsetermorcalling a exprrest ?"
-static int skipExpr(parserS *p) {
-  while (!isExprEnd(p->current.type))
-    TRY(advance(p));
-  return 0;
-}
+// [AI] Claude (Anthropic): function call and connection of precedence
+// analysis, prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial
+// bez AST, a pripoj ju k parseru."
 
-// <expr>
+// <expr>: expression parsed by precedence analysis
 static int parseExpr(parserS *p) {
   if (!isExprStart(p->current.type))
     return ERR_SYN;
-  return skipExpr(p);
+  astNode *tmp = NULL;
+  return parseExpression(p, &tmp);
 }
 
-// <expr_rest>: rest of an expression whose first ID was already read, may be empty
-static int parseExprRest(parserS *p) {
-  return skipExpr(p);
+// Term (literal, ID or unit literal ()), argument of a call in basic version
+static int parseTerm(parserS *p) {
+  switch (p->current.type) {
+  case TOKEN_ID:
+  case TOKEN_NUM:
+  case TOKEN_DOUBLE_NUM:
+  case TOKEN_STRING:
+  case TOKEN_TRUE:
+  case TOKEN_FALSE:
+    return advance(p);
+  case TOKEN_LPAREN:
+    // Unit literal ()
+    TRY(advance(p));
+    return expect(p, TOKEN_RPAREN);
+  default:
+    return ERR_SYN;
+  }
 }
 
-// <term_or_calling> -> <expr>
+// Arguments of a call, '(' was already read, ends after ')'
+// args: term {, term} with optional trailing comma before new line
+static int parseCallArgs(parserS *p) {
+  if (p->current.type == TOKEN_RPAREN)
+    return advance(p);
+  while (1) {
+    TRY(parseTerm(p));
+    if (p->current.type == TOKEN_RPAREN)
+      return advance(p);
+    TRY(expect(p, TOKEN_COMMA));
+    // Trailing comma is allowed only with a new line before ')'
+    if (p->current.type == TOKEN_RPAREN)
+      return p->current.newLineBefore ? advance(p) : ERR_SYN;
+  }
+}
+
+// <term_or_calling>: function call or expression
 static int parseTermOrCalling(parserS *p) {
+  if (p->current.type == TOKEN_ID) {
+    TRY(advance(p));
+    // ID ( ... ) is a function call
+    if (p->current.type == TOKEN_LPAREN) {
+      TRY(advance(p));
+      return parseCallArgs(p);
+    }
+    // Otherwise expression starting with already read ID
+    astNode *tmp = NULL;
+    return parseExpressionFrom(p, &p->previous, &tmp);
+  }
   return parseExpr(p);
 }
 //------------------------------------
@@ -235,13 +270,22 @@ int parseStmts(parserS *p) {
     return ERR_SYN;   
 }
 
-// <id_stmt> -> = <term_or_calling> | <expr_rest>
+// <id_stmt> -> = <term_or_calling> | ( <args> ) | <expr_rest>
+// [AI] Claude (Anthropic) added call statement and precedence analysis,
+// prompt: "Napis precedencnu analyzu podla mojej tabulky, zatial bez AST, a pripoj ju k parseru."
 int parseIdStmt(parserS *p) {
     if(p->current.type == TOKEN_ASSIGN) {
         TRY(advance(p));
         return parseTermOrCalling(p);
     }
-    return parseExprRest(p);
+    // Call statement ID ( args )
+    if(p->current.type == TOKEN_LPAREN) {
+        TRY(advance(p));
+        return parseCallArgs(p);
+    }
+    // Expression whose first ID was already read
+    astNode *tmp = NULL;
+    return parseExpressionFrom(p, &p->previous, &tmp);
 }
 
 // <var>
@@ -311,7 +355,8 @@ int parseStmt(parserS *p) {
             TRY(parseWhile(p));
             return parseStmtsElse(p);
         default:
-            if (isExprStart(p->current.type)) {
+            // Expression statement, it can not start with an operator
+            if (isStmtStart(p->current.type)) {
                 TRY(parseExpr(p));
                 return parseStmts(p);
             }
