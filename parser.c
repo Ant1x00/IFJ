@@ -308,7 +308,7 @@ int parseRetVal(parserS *p , valType *type) {
         return advance(p);
     }
     if(p->current.type == TOKEN_ASSIGN){
-        *type = TYPE_UNKNOWN;  // default return type is Unit
+        *type = TYPE_UNIT;  // default return type is Unit
         return 0;
     }
     return ERR_SYN;

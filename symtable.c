@@ -2,15 +2,15 @@
  * IFJ 2026/27
  *
  * Table of symbols implemented as a height-balanced binary search
- * tree (AVL) and a stack of scopes (one table for every block).*
+ * tree (AVL) and a stack of scopes (one table for every block).
  * 
  * @author xantalm00
  */
 #include <stdio.h>
 #include "symtable.h"
 #include <string.h>
-#include <malloc.h>
 #include "error.h"
+#include <stdlib.h>
 
 // Returns a copy of string s, NULL if allocation failed
 static char *copyString(const char *s) {
