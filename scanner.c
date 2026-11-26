@@ -402,11 +402,35 @@ int getNextToken(string *buffer, tokenS *token) {
         return 0;
       }
 
-      // ! is an error if not !=
+      // [AI] Claude (Anthropic): operators !, && and || for BOOLTHEN,
+      // prompt: "Dopln lexer pre BOOLTHEN podla specifikacie (!, &&, ||, true, false, Boolean)."
+      // != or negation !
       if (c == '!') {
         next = readChar();
         if (next == '=') {
           token->type = TOKEN_NOT_EQUAL;
+          return 0;
+        }
+        ungetc(next, source);
+        token->type = TOKEN_NOT;
+        return 0;
+      }
+
+      // Logical and &&, single & is not in IFJ26
+      if (c == '&') {
+        next = readChar();
+        if (next == '&') {
+          token->type = TOKEN_AND;
+          return 0;
+        }
+        return ERR_LEX;
+      }
+
+      // Logical or ||, single | is not in IFJ26
+      if (c == '|') {
+        next = readChar();
+        if (next == '|') {
+          token->type = TOKEN_OR;
           return 0;
         }
         return ERR_LEX;
@@ -612,6 +636,20 @@ int getNextToken(string *buffer, tokenS *token) {
       }
       if (strCmpStr(buffer, "Unit") == 0) {
         token->type = TOKEN_UNIT;
+        return 0;
+      }
+      // [AI] Claude (Anthropic): keywords for BOOLTHEN,
+      // prompt: "Dopln lexer pre BOOLTHEN podla specifikacie (!, &&, ||, true, false, Boolean)."
+      if (strCmpStr(buffer, "Boolean") == 0) {
+        token->type = TOKEN_TYPE_BOOLEAN;
+        return 0;
+      }
+      if (strCmpStr(buffer, "true") == 0) {
+        token->type = TOKEN_TRUE;
+        return 0;
+      }
+      if (strCmpStr(buffer, "false") == 0) {
+        token->type = TOKEN_FALSE;
         return 0;
       }
 

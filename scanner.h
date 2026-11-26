@@ -22,6 +22,7 @@ typedef enum {
     TOKEN_GREATER_EQUAL,    // >=
     TOKEN_EQUAL,            // ==
     TOKEN_NOT_EQUAL,        // !=
+    TOKEN_NOT,              // ! (BOOLTHEN)
     TOKEN_ASSIGN,           // =
     TOKEN_SEMICOLONE,       // ;
     TOKEN_COMMA,            // ,
@@ -52,6 +53,9 @@ typedef enum {
     TOKEN_TYPE_INT,         // type Int 
     TOKEN_TYPE_STRING,      // type String
     TOKEN_TYPE_DOUBLE,      // type Double
+    TOKEN_TYPE_BOOLEAN,     // type Boolean (BOOLTHEN)
+    TOKEN_TRUE,             // true (BOOLTHEN)
+    TOKEN_FALSE,            // false (BOOLTHEN)
     TOKEN_UNIT,             // Usnit (DATE TYPE)
     TOKEN_IS,               // is 
     TOKEN_IFJ,              // ifj
