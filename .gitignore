@@ -6,3 +6,11 @@ cmake-build-*/
 my_program
 *.exe
 *.o
+
+# Interpreters and other local tools (not part of the project)
+tools/
+
+# Official examples, kept only locally
+tests/examples/
+# Generated files of tests/run_tests.sh -k
+tests/out/
