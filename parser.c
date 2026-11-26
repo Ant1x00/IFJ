@@ -25,8 +25,8 @@ static int expect(parserS *p, tokenType type) {
     if (p->current.type != type) {
         return ERR_SYN;
     }
-    advance(p);
-    return 0;
+    // [AI] Claude (Anthropic): prompt: "Lexikalna chyba za ocakavanym tokenom sa vracia ako 2 namiesto 1, oprav."
+    return advance(p);
 }
 
 // Is it type
@@ -179,6 +179,10 @@ int parseParam(parserS *p) {
 int parseParamRest(parserS *p) {
     if(p->current.type == TOKEN_COMMA) {
         TRY(advance(p));            // consume ','
+        // [AI] Claude (Anthropic): prompt: "Povol koncovu ciarku, len ak je pred zatvorkou novy riadok."
+        // Trailing comma is allowed only with a new line before ')'
+        if(p->current.type == TOKEN_RPAREN)
+            return p->current.newLineBefore ? 0 : ERR_SYN;
         TRY(parseParam(p));
         return parseParamRest(p);
     }

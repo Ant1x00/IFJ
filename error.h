@@ -14,7 +14,8 @@
 #define ERR_SEM_REDEF 4  // Redefinition
 #define ERR_SEM_PARAM 5  // Unexpected number of arguments of funtion or their type
 #define ERR_SEM_TYPE 6   // Type incompatibility
-#define ERR_SEM_OTHER 10 // Other semantic error
+#define ERR_SEM_ASSIGN 7 // Assignment to val or function parameter
+#define ERR_SEM_OTHER 10 // Other semantic error (return, match, zero step)
 #define ERR_INTERNAL 99  // Internal error
 
 #endif

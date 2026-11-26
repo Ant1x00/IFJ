@@ -89,8 +89,41 @@ static int indentStackTop(indentStackS *s) {
   return s->top->level;
 }
 
+// [AI] Claude (Anthropic): skipping of a (nested) block comment at line start,
+// prompt: "Oprav, aby riadok obsahujuci iba blokovy komentar negeneroval EOL navyse."
+// Skips a block comment whose opening was already read,
+// sets *hadNewline if the comment contains a new line
+static int skipBlockComment(int *hadNewline) {
+  int depth = 1;
+  int c, next;
+  *hadNewline = 0;
+  while (depth > 0) {
+    c = readChar();
+    if (c == EOF)
+      return ERR_LEX;
+    if (c == '\n') {
+      *hadNewline = 1;
+    } else if (c == '*') {
+      next = readChar();
+      if (next == '/')
+        depth--;
+      else
+        ungetc(next, stdin);
+    } else if (c == '/') {
+      next = readChar();
+      if (next == '*')
+        depth++;
+      else
+        ungetc(next, stdin);
+    }
+  }
+  return 0;
+}
+
 // [AI-assisted] Author's function, Claude (Anthropic) fixed the space counting
 // loop and added skipping of comment-only lines, prompt: code review + "Chyba mi nejake osetrenie?"
+// [AI] Claude (Anthropic) added skipping of lines with only block comments,
+// prompt: "Oprav, aby riadok obsahujuci iba blokovy komentar negeneroval EOL navyse."
 static int handleLineStart(tokenS *token) {
   int c;
   int count;
@@ -105,31 +138,65 @@ static int handleLineStart(tokenS *token) {
       c = readChar();
     }
 
-    // End of file handleing
-    if(c == EOF) {
+    // Skip block comments without new line (they act as a white space)
+    int lineDone = 0;
+    while (c == '/') {
+      int next = readChar();
+      if (next == '/') {
+        // Line comment, skip the rest of the line
+        do {
+          c = readChar();
+        } while (c != '\n' && c != EOF);
+        lineDone = 1;
+        break;
+      }
+      if (next != '*') {
+        // Not a block comment, return both characters to input
+        ungetc(next, stdin);
+        scanner.pushback = c;
+        c = '/';
+        break;
+      }
+      int hadNewline;
+      int err = skipBlockComment(&hadNewline);
+      if (err != 0)
+        return err;
+      c = readChar();
+      while (c == ' ' || c == '\t' || c == '\r')
+        c = readChar();
+      if (hadNewline) {
+        // Multi-line comment behaves as EOL, only a line comment may follow
+        if (c == '/') {
+          next = readChar();
+          if (next != '/')
+            return ERR_LEX;
+          do {
+            c = readChar();
+          } while (c != '\n' && c != EOF);
+        }
+        if (c != '\n' && c != EOF)
+          return ERR_LEX;
+        lineDone = 1;
+        break;
+      }
+    }
+    if (lineDone) {
+      if (c == '\n')
+        continue;
       scanner.eofReached = 1;
       count = 0;
       break;
     }
+    // Pushback holds '/', a content of the line starts here
+    if (scanner.pushback != NO_PUSHBACK) {
+      c = EOF; // Chars are returned, ungetc after loop does nothing
+      break;
+    }
 
-    // Line containing only a line comment is ignored
-    if (c == '/') {
-      int next = readChar();
-      if (next == '/') {
-        // Skip the rest of the line
-        do {
-          c = readChar();
-        } while (c != '\n' && c != EOF);
-        if (c == '\n')
-          continue;
-        scanner.eofReached = 1;
-        count = 0;
-        break;
-      }
-      // Not a line comment, return both characters to input
-      ungetc(next, stdin);
-      scanner.pushback = c;
-      c = EOF; // Both chars are returned, ungetc after loop does nothing
+    // End of file handleing
+    if(c == EOF) {
+      scanner.eofReached = 1;
+      count = 0;
       break;
     }
 
@@ -270,6 +337,8 @@ int getNextToken(string *buffer, tokenS *token) {
       // New line
       if (c == '\n') {
         if (scanner.parenDepth > 0) {
+          // [AI] Claude (Anthropic): prompt: "Povol koncovu ciarku, len ak je pred zatvorkou novy riadok."
+          token->newLineBefore = 1;
           continue;
         }
         token->type = TOKEN_EOL;
@@ -581,8 +650,11 @@ int getNextToken(string *buffer, tokenS *token) {
             // Without new line it is a white space, otherwise EOL
             if (commentNewline && scanner.parenDepth == 0)
               state = STATE_COMMENT_BLOCK_END;
-            else
+            else {
+              if (commentNewline)
+                token->newLineBefore = 1;
               state = STATE_START;
+            }
           }
         } else {
           ungetc(next, source);
@@ -614,7 +686,8 @@ int getNextToken(string *buffer, tokenS *token) {
         }
       }
       // Token after multi-line block comment on the same line
-      return ERR_SYN;
+      // is a wrong structure of comment (error 1 by specification)
+      return ERR_LEX;
 
     // String
     case STATE_STRING:
