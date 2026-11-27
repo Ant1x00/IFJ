@@ -21,6 +21,7 @@ astNode *astNew(astKind kind, const char *name) {
         return NULL;
     n->kind = kind;
     n->declType = TYPE_UNKNOWN;
+    n->exprType = TYPE_UNKNOWN;  // set by the semantic analysis (0 would mean String)
     if (name != NULL) {
         n->name = malloc(strlen(name) + 1);
         if (n->name == NULL) {
