@@ -308,7 +308,7 @@ int parseRetVal(parserS *p , valType *type) {
         return advance(p);
     }
     if(p->current.type == TOKEN_ASSIGN){
-        *type = TYPE_UNKNOWN;  // default return type is Unit
+        *type = TYPE_UNKNOWN;
         return 0;
     }
     return ERR_SYN;
@@ -412,8 +412,19 @@ int parseIf(parserS *p, astNode **out) {
     TRY(parseExpr(p, &node->left));
     TRY(expect(p, TOKEN_THEN));
     TRY(parseBlock(p, &node->right));
-    TRY(expect(p, TOKEN_ELSE));
-    TRY(parseBlock(p, &node->third));
+    if(p->current.type == TOKEN_ELSE) {
+        TRY(advance(p));
+        if (p->current.type == TOKEN_IF){
+            astNode *elseIfNode = astNew(AST_BLOCK, NULL);
+            if(elseIfNode == NULL)
+                return ERR_INTERNAL;
+            TRY(parseIf(p, &elseIfNode->left));
+            node->third = elseIfNode;
+        }
+        else{
+            TRY(parseBlock(p, &node->third));
+        }
+    }
     *out = node;
     return 0;
 }
