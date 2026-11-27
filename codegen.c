@@ -10,7 +10,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "stdbool.h"
 static symTableS declared;
+static astNode *currentFunc;
+
 static void genConst(astNode *lit);
 static void genCall(astNode *call);
 static void genStmt(astNode *stmt);
@@ -27,6 +30,7 @@ static void genDefvar(const char *name) {
 
 // Generates one function: label, frame, body, return
 static void genFunction(astNode *func) {
+    currentFunc = func;
     printf("LABEL $%s\n", func->name);
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
@@ -44,6 +48,24 @@ static void genFunction(astNode *func) {
         genBlock(func->right);
     }
     symTableFree(&declared);
+    if(func->right->kind != AST_BLOCK){
+        genExpr(func->right);
+        if(func->declType == TYPE_UNIT) {
+            printf("POPS LF@%%tmp\n");
+            printf("PUSHS nil@nil\n");
+        }
+    }else{
+        astNode *lastStmt = func->right->left;
+        while(lastStmt != NULL && lastStmt->next != NULL) {
+            lastStmt = lastStmt->next;
+        }
+        if (func->declType != TYPE_UNIT && lastStmt != NULL && (lastStmt->kind == AST_LITERAL || lastStmt->kind == AST_ID || lastStmt->kind == AST_CALL || lastStmt->kind == AST_BINOP || lastStmt->kind == AST_UNOP)){
+            printf("PUSHS LF@%%tmp\n");
+        }else{
+            printf("PUSHS nil@nil\n");
+        }
+    }
+
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
@@ -99,6 +121,26 @@ static void genStmt(astNode *stmt) {
         case AST_ASSIGN:
             genExpr(stmt->left);
             printf("POPS LF@%s\n", stmt->name);
+            break;
+        case AST_LITERAL:
+        case AST_ID:
+        case AST_BINOP:
+        case AST_UNOP:
+            genExpr(stmt);
+            printf("POPS LF@%%tmp\n");
+            break;
+        case AST_RETURN:
+            if(stmt->left != NULL) {
+                genExpr(stmt->left);
+                if( currentFunc->declType == TYPE_UNIT) {
+                    printf("POPS LF@%%tmp\n");
+                    printf("PUSHS nil@nil\n");
+                }
+            }else {
+                printf("PUSHS nil@nil\n");
+            }
+            printf("POPFRAME\n");
+            printf("RETURN\n");
             break;
         default:
             break;
