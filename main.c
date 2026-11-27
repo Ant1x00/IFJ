@@ -8,7 +8,7 @@
 #include "parser.h"
 #include "scanner.h"
 #include <stdio.h>
-
+#include <stdlib.h>
 // [AI] Claude (Anthropic): prompt: "toto mam main uprav mi na to aby som to otestoval"
 int main(void) {
   if (scannerInit() != 0) {
@@ -16,9 +16,19 @@ int main(void) {
     return ERR_INTERNAL;
   }
 
-  int result = parse();
-
+  // Lexical and syntax analysis, builds AST
+  astNode *program = NULL;
+  int result = parse(&program);
   scannerFree();
+
+  // Debug: print AST to stderr if env. variable IFJ_AST is set,
+  // e.g. IFJ_AST=1 ./my_program < file (stdout stays clean for the code)
+  if (result == 0 && getenv("IFJ_AST") != NULL)
+    astPrint(program, 0);
+
+  // TODO semantic analysis and code generation (use program here)
+
+  astFreeAll();
 
   // Debug output to stderr, does not affect generated code on stdout
   if (result != 0)

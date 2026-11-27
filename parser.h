@@ -2,6 +2,7 @@
 #define PARSER_H
 #include "scanner.h"
 #include "str.h"
+#include "ast.h"
 
 typedef struct {
     tokenS current;
@@ -9,5 +10,5 @@ typedef struct {
     string buffer;
 } parserS;
 
-int parse(void);
+int parse(astNode **program);
 #endif
