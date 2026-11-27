@@ -18,7 +18,7 @@ static void genBlock(astNode *block);
 static void genFunction(astNode *func);
 static void genExpr(astNode *expr);
 static void genDefvars(astNode *block);
-
+static void genPopParams(astNode *param);
 
 static void genDefvar(const char *name) {
     if (symTableInsert(&declared, name, SYM_VAR, TYPE_UNKNOWN) == 0)
@@ -38,6 +38,7 @@ static void genFunction(astNode *func) {
     if(func->right != NULL && func->right->kind == AST_BLOCK) {
         genDefvars(func->right);
     }
+    genPopParams(func->left);
     if(func->right != NULL && func->right->kind == AST_BLOCK) {
 
         genBlock(func->right);
@@ -91,6 +92,7 @@ static void genStmt(astNode *stmt) {
     switch (stmt->kind) {
         case AST_CALL:
             genCall(stmt);
+            printf("POPS LF@%%tmp\n");
             break;
         case AST_VAR:
         case AST_VAL:
@@ -108,8 +110,14 @@ static void genCall(astNode *call) {
         genExpr(call->left);
         printf("POPS LF@%%tmp\n");
         printf("WRITE LF@%%tmp\n");
+        printf("PUSHS nil@nil\n");
     }
-
+    else{
+        for (astNode *arg = call->left; arg != NULL; arg = arg->next) {
+            genExpr(arg);
+        }
+        printf("CALL $%s\n", call->name);
+    }
 }
 
 static void genConst(astNode *lit) {
@@ -159,8 +167,18 @@ static void genExpr(astNode *expr) {
         case AST_ID:
             printf("PUSHS LF@%s\n", expr->name);
             break;
+        case AST_CALL:
+            genCall(expr);
+            break;
     default:
             break;
     }
 }
 
+// Pops arguments into parameters, last parameter first
+static void genPopParams(astNode *param) {
+    if (param == NULL)
+        return;
+    genPopParams(param->next);
+    printf("POPS LF@%s\n", param->name);
+}
