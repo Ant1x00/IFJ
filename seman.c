@@ -36,6 +36,7 @@ static int semNode(astNode* astN, valType* vType){
         }
         case AST_FUNC: {
             valType funTmp;
+            curRetType = (astN->declType == TYPE_UNKNOWN) ? TYPE_UNIT : astN->declType;
             int funStack = scopeStackPush(&scopes);
             if (funStack != 0){return funStack;}
             for (astNode* temp = astN->left; temp != NULL; temp = temp->next){
@@ -87,7 +88,7 @@ static int semNode(astNode* astN, valType* vType){
         }
         case AST_CALL: {
             symNodeS* err = scopeStackLookUp(&scopes, astN->name);
-            if (err != 0){return err;}
+            if (err == 0){return err;}
 
             int i = 0;
             for (astNode *arg = astN->left; arg != NULL; arg = arg->next) {
@@ -127,7 +128,7 @@ static int semNode(astNode* astN, valType* vType){
             valType retType = TYPE_UNIT;
             if(astN->left != NULL) {
                 int e = semNode(astN->left, &retType);
-                if (e != NULL){return e;}
+                if (e != 0){return e;}
             }
             if (retType != curRetType &&
                 !(curRetType == TYPE_DOUBLE && retType == TYPE_INT)){
