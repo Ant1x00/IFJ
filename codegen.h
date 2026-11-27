@@ -3,7 +3,7 @@
  *
  * Generator of the target code IFJcode26 from AST.
  *
- * @author xLOGIN (TODO: fill in login of every author)
+ * @author xadamo04
  */
 
 #ifndef CODEGEN_H
