@@ -29,7 +29,8 @@ typedef enum {
     AST_VAL,      // name, declType (TYPE_UNKNOWN if not given), left = value
     AST_ASSIGN,   // name, left = value
     AST_CALL,     // name of function, left = first argument (list by next)
-    AST_IF,       // left = condition, right = then block, third = else block
+    AST_IF,       // left = condition, right = then block,
+                  // third = else block (NULL if there is no else; else if is a block with one AST_IF)
     AST_WHILE,    // left = condition, right = body block
     AST_RETURN,   // left = value or NULL
     AST_BINOP,    // op = operator token, left, right
