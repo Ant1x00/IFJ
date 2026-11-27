@@ -23,6 +23,7 @@ static void genFunction(astNode *func);
 static void genExpr(astNode *expr);
 static void genDefvars(astNode *block);
 static void genPopParams(astNode *param);
+static void genHelperConv(void);
 
 static void genDefvar(const char *name) {
     if (symTableInsert(&declared, name, SYM_VAR, TYPE_UNKNOWN) == 0)
@@ -100,6 +101,7 @@ int generate(astNode *program) {
     for (astNode *func = program->left; func != NULL; func = func->next) {
         genFunction(func);
     }
+    genHelperConv();
     return 0;
 }
 static void genBlock(astNode *block) {
@@ -219,6 +221,62 @@ static void genExpr(astNode *expr) {
         case AST_CALL:
             genCall(expr);
             break;
+        case AST_BINOP:
+            genExpr(expr->left);
+            genExpr(expr->right);
+            switch (expr->op) {
+                case TOKEN_PLUS:
+                    printf("ADDS\n");
+                    break;
+                case TOKEN_MINUS:
+                    printf("CALL $$conv\n");
+                    printf("SUBS\n");
+                    break;
+                case TOKEN_MUL:
+                    printf("CALL $$conv\n");
+                    printf("MULS\n");
+                    break;
+                case TOKEN_DIV:
+                    printf("CALL $$conv\n");
+                    printf("DIVS\n");
+                    break;
+                case TOKEN_LESS:
+                    printf("CALL $$conv\n");
+                    printf("LTS\n");
+                    break;
+                case TOKEN_LESS_EQUAL:
+                    printf("CALL $$conv\n");
+                    printf("GTS\n");
+                    printf("NOTS\n");
+                    break;
+                case TOKEN_GREATER:
+                    printf("CALL $$conv\n");
+                    printf("GTS\n");
+                    break;
+                case TOKEN_GREATER_EQUAL:
+                    printf("CALL $$conv\n");
+                    printf("LTS\n");
+                    printf("NOTS\n");
+                    break;
+                case TOKEN_EQUAL:
+                    printf("CALL $$conv\n");
+                    printf("EQS\n");
+                    break;
+                case TOKEN_NOT_EQUAL:
+                    printf("CALL $$conv\n");
+                    printf("EQS\n");
+                    printf("NOTS\n");
+                    break;
+                case TOKEN_AND:
+                    printf("ANDS\n");
+                    break;
+                case TOKEN_OR:
+                    printf("ORS\n");
+                    break;
+                default:
+                    break;
+            }
+            break;
     default:
             break;
     }
@@ -230,4 +288,29 @@ static void genPopParams(astNode *param) {
         return;
     genPopParams(param->next);
     printf("POPS LF@%s\n", param->name);
+}
+// Generates helper function for type conversion
+static void genHelperConv(void) {
+    fputs("LABEL $$conv\n" // label for conversion helper
+          "CREATEFRAME\n"  // create a new frame for the function
+          "PUSHFRAME\n"    // push the new frame onto the stack
+          "DEFVAR LF@a\n"  // define local variable a
+          "DEFVAR LF@b\n"  // define local variable b
+          "DEFVAR LF@ta\n" // define local variable ta for type of a
+          "DEFVAR LF@tb\n" // define local variable tb for type of b
+          "POPS LF@b\n"    // pop the second argument into b
+          "POPS LF@a\n"    // pop the first argument into a
+          "TYPE LF@ta LF@a\n" // get the type of a into ta
+          "TYPE LF@tb LF@b\n" // get the type of b into tb
+          "JUMPIFEQ %conv_done LF@ta LF@tb\n" // if types are equal, jump to done
+          "JUMPIFEQ %conv_a LF@ta string@int\n" // if a is int, jump to convert a
+          "INT2FLOAT LF@b LF@b\n" // convert b to float
+          "JUMP %conv_done\n" // jump to done
+          "LABEL %conv_a\n" // label for converting a
+          "INT2FLOAT LF@a LF@a\n" // convert a to float
+          "LABEL %conv_done\n" // label for done
+          "PUSHS LF@a\n" // push a back onto the stack
+          "PUSHS LF@b\n" // push b back onto the stack
+          "POPFRAME\n"   // pop the frame
+          "RETURN\n",stdout); // return from the function
 }
