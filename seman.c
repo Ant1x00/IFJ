@@ -13,6 +13,8 @@
 #include <stdlib.h>
 
 static scopeStackS scopes;
+static symTableS funcs;
+static valType curRetType;
 
 bool isNum(valType type){
     if (type == TYPE_INT || type == TYPE_DOUBLE){return true;}
@@ -34,6 +36,7 @@ static int semNode(astNode* astN, valType* vType){
         }
         case AST_FUNC: {
             valType funTmp;
+            curRetType = (astN->declType == TYPE_UNKNOWN) ? TYPE_UNIT : astN->declType;
             int funStack = scopeStackPush(&scopes);
             if (funStack != 0){return funStack;}
             for (astNode* temp = astN->left; temp != NULL; temp = temp->next){
@@ -42,6 +45,11 @@ static int semNode(astNode* astN, valType* vType){
             }
             int resu = semNode(astN->right, &funTmp);
             if (resu != 0){return resu;}
+            if (astN->right != NULL && astN->right->kind != AST_BLOCK &&
+                funTmp != curRetType &&
+                !(curRetType == TYPE_DOUBLE && funTmp == TYPE_INT)){
+                return ERR_SEM_TYPE;
+            }
             scopeStackPop(&scopes);
             return 0;
         }
@@ -78,7 +86,24 @@ static int semNode(astNode* astN, valType* vType){
             if (tempVa != tempSN->type && !(tempSN->type ==TYPE_DOUBLE && tempVa == TYPE_INT)) {return ERR_SEM_TYPE;}
             return 0;
         }
-        case AST_CALL: break;
+        case AST_CALL: {
+            symNodeS* err = scopeStackLookUp(&scopes, astN->name);
+            if (err == 0){return err;}
+
+            int i = 0;
+            for (astNode *arg = astN->left; arg != NULL; arg = arg->next) {
+                if(i >= err->paramCount){return ERR_SEM_PARAM;}
+                valType argType;
+                int e = semNode(arg, &argType);
+                if(e != 0){return e;};
+                if(err->paramTypes[i] != TYPE_ANY && err->paramTypes[i] != argType){return ERR_SEM_PARAM;}
+                i++;
+            }
+            if(i != err->paramCount){return ERR_SEM_PARAM;}
+            *vType = (err->type == TYPE_UNKNOWN) ? TYPE_UNIT: err->type;
+            astN->exprType = *vType;
+            return 0;
+        } 
         case AST_IF: {
             valType ifType;
             int err = semNode(astN->left, &ifType);
@@ -99,7 +124,18 @@ static int semNode(astNode* astN, valType* vType){
             if (wER != 0){return wER;}
             return 0;
         }
-        case AST_RETURN: break;
+        case AST_RETURN: {
+            valType retType = TYPE_UNIT;
+            if(astN->left != NULL) {
+                int e = semNode(astN->left, &retType);
+                if (e != 0){return e;}
+            }
+            if (retType != curRetType &&
+                !(curRetType == TYPE_DOUBLE && retType == TYPE_INT)){
+                return ERR_SEM_TYPE;
+            }
+            return 0;
+        }
         case AST_BINOP: {
             valType leftVal, rightVal, tempVal;
             int l = semNode(astN->left, &leftVal);
@@ -124,7 +160,8 @@ static int semNode(astNode* astN, valType* vType){
                 case TOKEN_LESS_EQUAL:
                 case TOKEN_GREATER:
                 case TOKEN_GREATER_EQUAL: {
-                    if (!isNum(rightVal) || !isNum(leftVal)){return ERR_SEM_TYPE;}
+                    if (!(isNum(rightVal) && isNum(leftVal)) &&
+                        !(rightVal == TYPE_STRING && leftVal == TYPE_STRING)){return ERR_SEM_TYPE;}
                     else {tempVal = TYPE_BOOL; break;}
                 }
                 case TOKEN_EQUAL:
@@ -163,7 +200,7 @@ static int semNode(astNode* astN, valType* vType){
                 case TOKEN_TRUE:
                 case TOKEN_FALSE: *vType = TYPE_BOOL; break;
                 case TOKEN_UNIT: *vType = TYPE_UNIT; break;
-                default: return 0;
+                default: return ERR_INTERNAL;
             }
             astN->exprType = *vType;
             return 0;
@@ -180,10 +217,36 @@ static int semNode(astNode* astN, valType* vType){
     return 0;
 }
 
+static int collectFuncs(astNode *program){
+    for (astNode *f = program->left; f != NULL; f = f->next){
+        // count parameters
+        int count = 0;
+        for (astNode *p = f->left; p != NULL; p = p->next){count++;}
+        // types of parameters
+        valType *types = NULL;
+        if (count > 0){
+            types = malloc(count * sizeof(valType));
+            if (types == NULL){return ERR_INTERNAL;}
+            int i = 0;
+            for (astNode *p = f->left; p != NULL; p = p->next){types[i++] = p->declType;}
+        }
+        // redefinition (also of a built-in function) -> ERR_SEM_REDEF
+        int err = symTableInsertFunc(&funcs, f->name, f->declType, count, types,
+                                     f->declType != TYPE_UNKNOWN, false, f->isMain);
+        free(types);   // symTableInsertFunc copies the array
+        if (err != 0){return err;}
+    }
+    return 0;
+}
+
 int semantic(astNode* ast){
     valType temp;
     scopeStackInit(&scopes);
-    int result = semNode(ast, &temp);
+    symTableInit(&funcs);
+    int result = symTableAddBuiltIns(&funcs);
+    if (result == 0){result = collectFuncs(ast);}     // pass 1: headers
+    if (result == 0){result = semNode(ast, &temp);}   // pass 2: bodies
     scopeStackFree(&scopes);
+    symTableFree(&funcs);
     return result;
 }

@@ -10,15 +10,7 @@
 #define SEMAN_H
 
 #include "ast.h"
-#include "symtable.h"
-#include <stdlib.h>
-
-bool isNum(valType type);
-
-static int semNode(astNode* astN, valType* vType);
 
 int semantic(astNode* astN);
-
-
 
 #endif
