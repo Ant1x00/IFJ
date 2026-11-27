@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "codegen.h"
+#include "seman.h"
 // [AI] Claude (Anthropic): prompt: "toto mam main uprav mi na to aby som to otestoval"
 int main(void) {
   if (scannerInit() != 0) {
@@ -26,9 +27,13 @@ int main(void) {
   // e.g. IFJ_AST=1 ./my_program < file (stdout stays clean for the code)
   if (result == 0 && getenv("IFJ_AST") != NULL)
     astPrint(program, 0);
+  // Semantic analysis (errors 3-7, 10), fills exprType in AST
+  if (result == 0)
+    result = semantic(program);
+
+  // Code generation to stdout, only for a correct program
   if (result == 0)
     result = generate(program);
-  // TODO semantic analysis and code generation (use program here)
 
   astFreeAll();
 

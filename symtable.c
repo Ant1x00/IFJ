@@ -238,6 +238,9 @@ int symTableAddBuiltIns(symTableS *t) {
     if ((err = symTableInsertFunc(t, "readLine", TYPE_STRING, 0, NULL, true, true, false)) != 0) return err;
     if ((err = symTableInsertFunc(t, "readInt", TYPE_INT, 0, NULL, true, true, false)) != 0) return err;
     if ((err = symTableInsertFunc(t, "readDouble", TYPE_DOUBLE, 0, NULL, true, true, false)) != 0) return err;
+    // [AI] Claude (Anthropic): built-in readBoolean for BOOLTHEN,
+    // prompt: "pridaj readBoolean do vstavanych funkcii"
+    if ((err = symTableInsertFunc(t, "readBoolean", TYPE_BOOL, 0, NULL, true, true, false)) != 0) return err;
     if ((err = symTableInsertFunc(t, "toStr", TYPE_STRING, 1, (valType[]){TYPE_ANY}, true, true, false)) != 0) return err;
     if ((err = symTableInsertFunc(t, "toInt", TYPE_INT, 1, (valType[]){TYPE_DOUBLE}, true, true, false)) != 0) return err;
     if ((err = symTableInsertFunc(t, "strLength", TYPE_INT, 1, (valType[]){TYPE_STRING}, true, true, false)) != 0) return err;
