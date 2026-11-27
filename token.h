@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Moving between tokens for the parser.
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #ifndef TOKEN_H
 #define TOKEN_H

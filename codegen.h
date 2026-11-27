@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Generator of the target code IFJcode26 from AST.
  *
- * @author xadamo04
+ * @author xadamo04 <Jméno Příjmení>
  */
 
 #ifndef CODEGEN_H

@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Definiotion of all posible errors.
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #ifndef ERROR_H
 #define ERROR_H

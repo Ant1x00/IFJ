@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * dynamic length string
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 
 #ifndef STR_H

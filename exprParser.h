@@ -1,9 +1,10 @@
 /**
-* IFJ 2026/27
-*
-* Implementation of expression parser.
-*
-* @author xadamo04
+ * Implementace překladače imperativního jazyka IFJ26
+ * IFJ 2026/27
+ *
+ * Implementation of expression parser.
+ *
+ * @author xadamo04 <Jméno Příjmení>
 */
 
 #ifndef EXPR_PARSER

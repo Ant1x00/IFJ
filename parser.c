@@ -1,10 +1,11 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Syntax analysis by recursive descent (LL grammar), building of AST.
  *
- * @author xadamo04
- * @author xantalm00
+ * @author xadamo04 <Jméno Příjmení>
+ * @author xantalm00 <Jméno Příjmení>
  *
  * Recursive descent and building of AST for statements, blocks, functions
  * and program were written by the xadamo04. Parts written or changed by AI
@@ -34,6 +35,8 @@
 int parseStmt(parserS *p, astNode **out);
 int parseBlock(parserS *p, astNode **out);
 
+// Checks that the current token has the given type and reads the next one,
+// returns ERR_SYN for another type
 static int expect(parserS *p, tokenType type) {
     if (p->current.type != type) {
         return ERR_SYN;
@@ -473,6 +476,8 @@ int parseFunctions(parserS *p, astNode **out) {
     return ERR_SYN;
 }
 
+// Entry point of the parser: analyses the whole program from stdin and
+// builds its AST into *program, returns 0 or the error code
 int parse(astNode **program) {
     parserS parser;
     parser.current.stringValue = NULL;

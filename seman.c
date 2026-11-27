@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Semantic analysis of AST
  *
- * @author xsvobol01
+ * @author xsvobol01 <Jméno Příjmení>
  */
 
 
@@ -18,20 +19,26 @@ static scopeStackS scopes;
 static symTableS funcs;          // table of functions (whole analysis)
 static astNode *curFunc;         // function whose body is checked
 
+// Is the type numeric (Int or Double)
 static bool isNum(valType type){
     return type == TYPE_INT || type == TYPE_DOUBLE;
 }
 
+// Is the type not known yet (no annotation)
 static bool isUnknown(valType type){
     return type == TYPE_UNKNOWN;
 }
 
+// Can a value of type actual be used where expected is required
+// (unknown type matches anything, Int is widened to Double)
 static bool compatible(valType expected, valType actual){
     if (isUnknown(expected) || isUnknown(actual)){return true;}
     if (expected == actual){return true;}
     return expected == TYPE_DOUBLE && actual == TYPE_INT;
 }
 
+// Checks one node and its children, type of the expression -> *vType,
+// returns 0 or the error code
 static int semNode(astNode* astN, valType* vType){
     if (astN == NULL){
         return 0;
@@ -245,6 +252,7 @@ static int semNode(astNode* astN, valType* vType){
     return 0;
 }
 
+// Pass 1: inserts headers of all user functions to the table of functions
 static int collectFuncs(astNode *program){
     for (astNode *f = program->left; f != NULL; f = f->next){
         // count parameters
@@ -266,6 +274,7 @@ static int collectFuncs(astNode *program){
     return 0;
 }
 
+// Checks rules for @main: exactly one, no parameters, returns Unit
 static int checkMain(astNode *program){
     astNode *mainF = NULL;
     for (astNode *f = program->left; f != NULL; f = f->next){
@@ -281,6 +290,7 @@ static int checkMain(astNode *program){
     return 0;
 }
 
+// Entry point of the semantic analysis, returns 0 or the error code
 int semantic(astNode* ast){
     valType temp;
     scopeStackInit(&scopes);

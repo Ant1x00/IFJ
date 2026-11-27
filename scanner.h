@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * lexical analyzator
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 
 #ifndef SCANNER_H

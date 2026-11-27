@@ -1,8 +1,11 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Compiler entry point: reads source from stdin, runs the parser
  * and returns the error code (0 = OK).
+ *
+ * @author <xlogin> <Jméno Příjmení>
  */
 #include "error.h"
 #include "parser.h"

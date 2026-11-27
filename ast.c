@@ -1,7 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Abstract syntax tree: creating, freeing and printing nodes.
+ *
+ * @author xadamo04 <Jméno Příjmení>
  */
 
 // [AI] Claude (Anthropic): whole module, prompt: "Napis zaklad pre AST na
@@ -15,6 +18,8 @@
 // List of all created nodes, so everything can be freed at once
 static astNode *allNodes = NULL;
 
+// Creates a new node of the given kind with a copy of name (may be NULL),
+// returns NULL if the allocation failed
 astNode *astNew(astKind kind, const char *name) {
     astNode *n = calloc(1, sizeof(astNode));
     if (n == NULL)
@@ -36,6 +41,7 @@ astNode *astNew(astKind kind, const char *name) {
     return n;
 }
 
+// Appends node to the end of the list that starts at *first
 void astAppend(astNode **first, astNode *node) {
     if (*first == NULL) {
         *first = node;
@@ -47,6 +53,7 @@ void astAppend(astNode **first, astNode *node) {
     last->next = node;
 }
 
+// Frees all nodes created by astNew (the whole AST at once)
 void astFreeAll(void) {
     while (allNodes != NULL) {
         astNode *n = allNodes;
@@ -104,6 +111,7 @@ static const char *opName(tokenType t) {
     }
 }
 
+// Debug print of the (sub)tree to stderr, depth = level of indentation
 void astPrint(const astNode *node, int depth) {
     for (; node != NULL; node = node->next) {
         fprintf(stderr, "%*s%s", depth * 2, "", kindName(node->kind));

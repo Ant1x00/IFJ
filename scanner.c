@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Generating tokens for parser.
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #include "scanner.h"
 #include "error.h"

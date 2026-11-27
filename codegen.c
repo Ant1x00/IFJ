@@ -1,4 +1,5 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Generator of the target code IFJcode26 from AST.
@@ -26,7 +27,13 @@
  * Comments in this file were written with help of Claude (Anthropic),
  * prompt: "dopln komentare s popisom ku vsetkemu co som napisal"
  *
- * @author xadamo04
+ * [AI-assisted] The code was written by the author in consultation with
+ * Claude (Anthropic) about how to better write and generate the individual parts
+ * (IFJcode26 instruction sequences), Claude also reviewed the written code.
+ * Typical prompts: "vysvetli mi ako to lepe generovat, napisem to sam,nejsem jist",
+ * "skontroluj co som napisal testmi, kde to spadlo a proc".
+ *
+ * @author xadamo04 <Jméno Příjmení>
  */
 
 #include "codegen.h"
@@ -699,6 +706,9 @@ static void genBuiltinOrd(void){
           "POPFRAME\n"
           "RETURN\n",stdout);
 }
+// ---- subStr(value: String, start: Int, end: Int): String ----
+// Substring from start to end (end not included); invalid indexes
+// end the program with run-time error 40
 static void genBuiltinSubStr(void){
     fputs("LABEL $subStr\n"
           "CREATEFRAME\n"

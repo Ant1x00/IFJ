@@ -1,9 +1,10 @@
 /**
- * IFJ 2025/26
+ * Implementace překladače imperativního jazyka IFJ26
+ * IFJ 2026/27
  *
  * Semantic analyze
  *
- * @author xsvobol01
+ * @author xsvobol01 <Jméno Příjmení>
  */
 
 #ifndef SEMAN_H

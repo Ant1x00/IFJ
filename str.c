@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * dynamic length string
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #include <string.h>
 #include <malloc.h>
@@ -48,6 +49,7 @@ int strAddChar(string *s1, char c) {
    return 0;
 }
 
+// Appends C string c to the end of s1
 int strAddChars(string *s1, char* c) {
    int ret = 0;
    while (*c != '\0') {

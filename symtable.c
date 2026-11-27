@@ -1,10 +1,11 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Table of symbols implemented as a height-balanced binary search
  * tree (AVL) and a stack of scopes (one table for every block).
  * 
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #include <stdio.h>
 #include "symtable.h"

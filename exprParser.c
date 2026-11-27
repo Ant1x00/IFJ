@@ -1,9 +1,10 @@
 /**
-* IFJ 2026/27
-*
-* Implementation of expression parser.
-*
-* @author xadamo04
+ * Implementace překladače imperativního jazyka IFJ26
+ * IFJ 2026/27
+ *
+ * Implementation of expression parser.
+ *
+ * @author xadamo04 <Jméno Příjmení>
 */
 #include "ast.h"
 #include <stdio.h>
@@ -61,6 +62,7 @@ typedef struct {
 
 #define PREC_STACK_INIT 16
 
+// Initializes an empty precedence stack, ERR_INTERNAL if malloc failed
 static int stackInit(precStack *s) {
     s->items = malloc(PREC_STACK_INIT * sizeof(stackItem));
     if (s->items == NULL)
@@ -70,6 +72,7 @@ static int stackInit(precStack *s) {
     return 0;
 }
 
+// Frees the memory of the precedence stack
 static void stackFree(precStack *s) {
     free(s->items);
     s->items = NULL;
@@ -89,6 +92,7 @@ static int stackGrow(precStack *s) {
     return 0;
 }
 
+// Pushes one item (terminal, nonterminal E or marker) to the stack
 static int stackPush(precStack *s, itemKind kind, precIndex prec, astNode *ast, tokenType terminal) {
     if (stackGrow(s) != 0)
         return ERR_INTERNAL;
@@ -142,6 +146,7 @@ static bool isBinaryPrec(precIndex prec) {
     }
 }
 
+// Is the item a terminal with the given index to the precedence table
 static bool isTerm(stackItem *it, precIndex prec) {
     return it->kind == ITEM_TERM && it->prec == prec;
 }
@@ -370,10 +375,13 @@ static int precAnalysis(parserS *p, const tokenS *first, astNode **out) {
     return result;
 }
 
+// Parses an expression from the current token, its AST is returned in *out
 int parseExpression(parserS *p, astNode **out) {
     return precAnalysis(p, NULL, out);
 }
 
+// Parses an expression whose first token (first) was already read
+// by the parser, its AST is returned in *out
 int parseExpressionFrom(parserS *p, const tokenS *first , astNode **out) {
     return precAnalysis(p, first, out);
 }

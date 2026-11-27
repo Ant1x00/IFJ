@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * Interface of the table of symbols (AVL tree) and the stack of scopes.
  *
- * @author xantalm00
+ * @author xantalm00 <Jméno Příjmení>
  */
 #ifndef SYMTABLE_H
 #define SYMTABLE_H

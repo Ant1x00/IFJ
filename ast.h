@@ -1,9 +1,10 @@
 /**
+ * Implementace překladače imperativního jazyka IFJ26
  * IFJ 2026/27
  *
  * ast nodes
  *
- * @author xsvobol01
+ * @author xsvobol01 <Jméno Příjmení>
  */
 
 // [AI] Claude (Anthropic): node kinds, fields of the node and interface of

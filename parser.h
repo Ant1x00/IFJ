@@ -1,3 +1,11 @@
+/**
+ * Implementace překladače imperativního jazyka IFJ26
+ * IFJ 2026/27
+ *
+ * Interface of the syntax analysis (recursive descent).
+ *
+ * @author <xlogin> <Jméno Příjmení>
+ */
 #ifndef PARSER_H
 #define PARSER_H
 #include "scanner.h"
