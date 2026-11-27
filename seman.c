@@ -8,62 +8,152 @@
 
 #include "ast.h"
 #include "symtable.h"
+#include "seman.h"
+#include "error.h"
 #include <stdlib.h>
 
 static scopeStackS scopes;
 
+bool isNum(valType type){
+    if (type == TYPE_INT || type == TYPE_DOUBLE){return true;}
+    else {return false;}
+}
 
-
-int semantic(astNode* astN, valType* vType){
+static int semNode(astNode* astN, valType* vType){
     if (astN == NULL){
         return 0;
     }
     switch (astN->kind) {
-        case AST_PROGRAM: break;
-        case AST_FUNC: break;
+        case AST_PROGRAM: {
+            valType prTp;
+            for (astNode* tmp = astN->left; tmp != NULL; tmp = tmp->next){
+                int rs = semNode(tmp, &prTp);
+                if (rs != 0){return rs;}
+            }
+            return 0;
+        }
+        case AST_FUNC: {
+            valType funTmp;
+            int funStack = scopeStackPush(&scopes);
+            if (funStack != 0){return funStack;}
+            for (astNode* temp = astN->left; temp != NULL; temp = temp->next){
+                int res = scopeStackInsert(&scopes, temp->name, SYM_PARAM, temp->declType);
+                if (res != 0){return res;}
+            }
+            int resu = semNode(astN->right, &funTmp);
+            if (resu != 0){return resu;}
+            scopeStackPop(&scopes);
+            return 0;
+        }
         case AST_PARAM: break;
         case AST_BLOCK: {
             int repStack = scopeStackPush(&scopes);
-            if (repStack != 0){return 99;}
+            if (repStack != 0){return repStack;}
             valType tmpStackT;
-            
+            for (astNode* stmt = astN->left; stmt != NULL; stmt = stmt->next){
+                int b = semNode(stmt, &tmpStackT);
+                if (b != 0){return b;}
+            }
+            scopeStackPop(&scopes);
+            return 0;
         }
-        case AST_VAR: {
-            valType varType;
-            int v = semantic(astN->left, &varType);
-            if (v != 0){return v;}
-            if (astN->declType != TYPE_UNKNOWN && astN->declType != varType){return 6;}
-            return scopeStackInsert(&scopes, astN->name, SYM_VAR, varType);
-        }
+        case AST_VAR:
         case AST_VAL: {
-            valType varType;
-            int v = semantic(astN->left, &varType);
+            valType varlType, endType;
+            int v = semNode(astN->left, &varlType);
             if (v != 0){return v;}
-            if (astN->declType != TYPE_UNKNOWN && astN->declType != varType){return 6;}
-            return scopeStackInsert(&scopes, astN->name, SYM_VAL, varType);
+            if (astN->declType == TYPE_UNKNOWN){endType = varlType;}
+            else if (astN->declType == varlType){endType = astN->declType;}
+            else if (astN->declType == TYPE_DOUBLE && varlType == TYPE_INT){endType = TYPE_DOUBLE;}
+            else {return ERR_SEM_TYPE;}
+            return scopeStackInsert(&scopes, astN->name, astN->kind == AST_VAL ? SYM_VAL : SYM_VAR, endType);
         }
-        case AST_ASSIGN: break;
+        case AST_ASSIGN: {
+            symNodeS* tempSN = scopeStackLookUp(&scopes, astN->name);
+            if (tempSN == NULL){return ERR_SEM_UNDEF;}
+            valType tempVa;
+            if (tempSN->kind == SYM_VAL || tempSN->kind == SYM_PARAM){return ERR_SEM_ASSIGN;}
+            int err = semNode(astN->left, &tempVa);
+            if (err != 0){return err;}
+            if (tempVa != tempSN->type && !(tempSN->type ==TYPE_DOUBLE && tempVa == TYPE_INT)) {return ERR_SEM_TYPE;}
+            return 0;
+        }
         case AST_CALL: break;
-        case AST_IF: break;
-        case AST_WHILE: break;
+        case AST_IF: {
+            valType ifType;
+            int err = semNode(astN->left, &ifType);
+            if (err != 0){return err;}
+            if (ifType != TYPE_BOOL){return ERR_SEM_TYPE;}
+            int erR = semNode(astN->right, &ifType);
+            if (erR != 0){return erR;}
+            int eRr = semNode(astN->third, &ifType);
+            if (eRr != 0){return eRr;}
+            return 0;
+        }
+        case AST_WHILE: {
+            valType whiType;
+            int wEr = semNode(astN->left, &whiType);
+            if (wEr != 0){return wEr;}
+            if (whiType != TYPE_BOOL){return ERR_SEM_TYPE;}
+            int wER = semNode(astN->right, &whiType);
+            if (wER != 0){return wER;}
+            return 0;
+        }
         case AST_RETURN: break;
         case AST_BINOP: {
-            valType leftVal, rightVal;
-            int l = semantic(astN->left, &leftVal);
+            valType leftVal, rightVal, tempVal;
+            int l = semNode(astN->left, &leftVal);
             if (l != 0){return l;}
-            int r = semantic(astN->right, &rightVal);
+            int r = semNode(astN->right, &rightVal);
             if (r != 0){return r;}
-            if (leftVal != rightVal){return 6;}
-            *vType = leftVal;
+            switch (astN->op) {
+                case TOKEN_PLUS: {
+                    if (rightVal == TYPE_STRING && leftVal == TYPE_STRING){
+                        tempVal = rightVal;
+                        break;
+                    }
+                }
+                case TOKEN_MINUS:
+                case TOKEN_MUL:
+                case TOKEN_DIV: {
+                    if (!isNum(rightVal) || !isNum(leftVal)){return ERR_SEM_TYPE;}
+                    else if (rightVal == TYPE_INT && leftVal == TYPE_INT){tempVal = TYPE_INT; break;}
+                    else {tempVal = TYPE_DOUBLE; break;}
+                }
+                case TOKEN_LESS:
+                case TOKEN_LESS_EQUAL:
+                case TOKEN_GREATER:
+                case TOKEN_GREATER_EQUAL: {
+                    if (!isNum(rightVal) || !isNum(leftVal)){return ERR_SEM_TYPE;}
+                    else {tempVal = TYPE_BOOL; break;}
+                }
+                case TOKEN_EQUAL:
+                case TOKEN_NOT_EQUAL:
+                    if ((isNum(rightVal) && isNum(leftVal)) || (rightVal == leftVal)){tempVal = TYPE_BOOL; break;}
+                    else {return ERR_SEM_TYPE;}
+                case TOKEN_AND:
+                case TOKEN_OR:
+                    if (rightVal != TYPE_BOOL || leftVal != TYPE_BOOL){return ERR_SEM_TYPE;}
+                    else {tempVal = rightVal; break;}
+                default: {return ERR_INTERNAL;}
+            }
+            *vType = tempVal;
+            astN->exprType = tempVal;
             return 0;
         }
         case AST_UNOP: {
             valType oneVal;
-            int o = semantic(astN->left, &oneVal);
+            int o = semNode(astN->left, &oneVal);
             if (o != 0){return o;}
-            if (astN->op == TOKEN_NOT && oneVal == TYPE_BOOL){*vType = oneVal; return 0;}
-            else if ((astN->op == TOKEN_PLUS || astN->op == TOKEN_MINUS) && (oneVal == TYPE_INT || oneVal == TYPE_DOUBLE)){*vType = oneVal; return 0;}
-            else{return 6;}
+            if (astN->op == TOKEN_NOT && oneVal == TYPE_BOOL){
+                *vType = oneVal;
+                astN->exprType = *vType;
+                return 0;}
+            else if ((astN->op == TOKEN_PLUS || astN->op == TOKEN_MINUS) && (oneVal == TYPE_INT || oneVal == TYPE_DOUBLE)){
+                *vType = oneVal;
+                astN->exprType = *vType;
+                return 0;}
+            else{return ERR_SEM_TYPE;}
         }
         case AST_LITERAL: {
             switch (astN->op) {
@@ -75,15 +165,25 @@ int semantic(astNode* astN, valType* vType){
                 case TOKEN_UNIT: *vType = TYPE_UNIT; break;
                 default: return 0;
             }
+            astN->exprType = *vType;
             return 0;
         }
         case AST_ID: {
             symNodeS* tempP = scopeStackLookUp(&scopes, astN->name);
             if (tempP == NULL){return 3;}
             *vType = tempP->type;
+            astN->exprType = *vType;
             return 0;
         }
         default: break;
     }
     return 0;
+}
+
+int semantic(astNode* ast){
+    valType temp;
+    scopeStackInit(&scopes);
+    int result = semNode(ast, &temp);
+    scopeStackFree(&scopes);
+    return result;
 }
