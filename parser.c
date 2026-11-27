@@ -132,49 +132,49 @@ static int parseExpr(parserS *p, astNode **out) {
 }
 
 // Term (literal, ID or unit literal ()), argument of a call in basic version
-static int parseTerm(parserS *p,astNode **out) {
-  switch (p->current.type) {
-  case TOKEN_ID:
-  case TOKEN_NUM:
-  case TOKEN_DOUBLE_NUM:
-  case TOKEN_STRING:
-  case TOKEN_TRUE:
-  case TOKEN_FALSE:{
-    astNode *leaf = NULL;
-    if (p->current.type == TOKEN_ID)
-    leaf = astNew(AST_ID, p->current.stringValue);
-    else{
-    leaf = astNew(AST_LITERAL, p->current.stringValue);
-    }
-    if (leaf == NULL)
-        return ERR_INTERNAL;
-    if (p->current.type != TOKEN_ID)
-        leaf->op = p->current.type;
-    *out = leaf;
-    return advance(p);
-  }
-  case TOKEN_LPAREN:{
-    // Unit literal ()
-    astNode *unitNode = astNew(AST_LITERAL, NULL);
-    if (unitNode == NULL)
-        return ERR_INTERNAL;
-    unitNode->op = TOKEN_UNIT;
-    *out = unitNode;
-    TRY(advance(p));
-    return expect(p, TOKEN_RPAREN);
-  }default:
-    return ERR_SYN;
-  }
-}
-
+////static int parseTerm(parserS *p,astNode **out) {
+//  switch (p->current.type) {
+//  case TOKEN_ID:
+//  case TOKEN_NUM:
+//  case TOKEN_DOUBLE_NUM:
+//  case TOKEN_STRING:
+//  case TOKEN_TRUE:
+//  case TOKEN_FALSE:{
+//    astNode *leaf = NULL;
+//    if (p->current.type == TOKEN_ID)
+//    leaf = astNew(AST_ID, p->current.stringValue);
+//    else{
+//    leaf = astNew(AST_LITERAL, p->current.stringValue);
+//    }
+//    if (leaf == NULL)
+//        return ERR_INTERNAL;
+//    if (p->current.type != TOKEN_ID)
+//        leaf->op = p->current.type;
+//    *out = leaf;
+//    return advance(p);
+//  }
+//  case TOKEN_LPAREN:{
+//    // Unit literal ()
+//    astNode *unitNode = astNew(AST_LITERAL, NULL);
+//    if (unitNode == NULL)
+//        return ERR_INTERNAL;
+//    unitNode->op = TOKEN_UNIT;
+//    *out = unitNode;
+//    TRY(advance(p));
+//    return expect(p, TOKEN_RPAREN);
+//  }default:
+//    return ERR_SYN;
+//  }
+//}
+//
 // Arguments of a call, '(' was already read, ends after ')'
 // args: term {, term} with optional trailing comma before new line
-static int parseCallArgs(parserS *p, astNode *call) {
+int parseCallArgs(parserS *p, astNode *call) {
   if (p->current.type == TOKEN_RPAREN)
     return advance(p);
   while (1) {
     astNode *arg = NULL;
-    TRY(parseTerm(p, &arg));
+    TRY(parseExpr(p, &arg));
     astAppend(&call->left, arg);
     if (p->current.type == TOKEN_RPAREN)
       return advance(p);
@@ -187,24 +187,7 @@ static int parseCallArgs(parserS *p, astNode *call) {
 
 // <term_or_calling>: function call or expression
 static int parseTermOrCalling(parserS *p, astNode **out) {
-  if (p->current.type == TOKEN_ID) {
-    TRY(advance(p));
-    // ID ( ... ) is a function call
-    if (p->current.type == TOKEN_LPAREN) {
-      astNode *call = astNew(AST_CALL, p->previous.stringValue);
-      if (call == NULL)
-          return ERR_INTERNAL;
-      TRY(advance(p));
-      TRY(parseCallArgs(p, call));
-      *out = call;
-      return 0;
-    }
-
-    // Otherwise expression starting with already read ID
-
-    return parseExpressionFrom(p, &p->previous, out);
-  }
-  return parseExpr(p, out);
+    return parseExpr(p, out);
 }
 //------------------------------------
 
@@ -349,16 +332,7 @@ int parseIdStmt(parserS *p, astNode **out) {
         *out = node;
         return 0;
     }
-    // Call statement ID ( args )
-    if(p->current.type == TOKEN_LPAREN) {
-        astNode *call = astNew(AST_CALL, p->previous.stringValue);
-        if (call == NULL)
-            return ERR_INTERNAL;
-        TRY(advance(p));
-        TRY(parseCallArgs(p, call));
-        *out = call;
-        return 0;
-    }
+    
     // Expression whose first ID was already read
     return parseExpressionFrom(p, &p->previous, out);
 }
