@@ -1,7 +1,7 @@
 /**
  *  IFJ 2026/27
  * 
- * Semanthic analysis of ast
+ * Semantic analysis of ast
  * 
  * @author xsvobol01
  */
@@ -87,8 +87,8 @@ static int semNode(astNode* astN, valType* vType){
             return 0;
         }
         case AST_CALL: {
-            symNodeS* err = scopeStackLookUp(&scopes, astN->name);
-            if (err == 0){return err;}
+            symNodeS* err = symTableLookUp(&funcs, astN->name);
+            if (err == 0){return ERR_SEM_UNDEF;}
 
             int i = 0;
             for (astNode *arg = astN->left; arg != NULL; arg = arg->next) {
@@ -207,7 +207,7 @@ static int semNode(astNode* astN, valType* vType){
         }
         case AST_ID: {
             symNodeS* tempP = scopeStackLookUp(&scopes, astN->name);
-            if (tempP == NULL){return 3;}
+            if (tempP == NULL){return ERR_SEM_UNDEF;}
             *vType = tempP->type;
             astN->exprType = *vType;
             return 0;
