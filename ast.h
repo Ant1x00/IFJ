@@ -48,6 +48,7 @@ typedef struct astNode {
     tokenType op;          // operator or type of literal
     char *name;            // name of ID/function/variable or text of literal
     valType declType;      // declared type, TYPE_UNKNOWN if not given
+    valType exprType;
     bool isMain;           // function has annotation @main
 
     struct astNode *left;  // first child
