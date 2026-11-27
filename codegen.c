@@ -47,6 +47,8 @@ static void genFunction(astNode *func) {
     printf("RETURN\n");
 }
 static void genDefvars(astNode *block) {
+    if (block == NULL)
+        return;
     for (astNode *stmt = block->left; stmt != NULL; stmt = stmt->next) {
         if (stmt->kind == AST_VAR || stmt->kind == AST_VAL) {
             genDefvar(stmt->name);
