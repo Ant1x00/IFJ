@@ -151,6 +151,31 @@ static void genStmt(astNode *stmt) {
             printf("POPFRAME\n");
             printf("RETURN\n");
             break;
+        case AST_IF: {
+            int n = ++labelCounter;
+            genExpr(stmt->left);
+            printf("POPS LF@%%tmp\n");
+            printf("JUMPIFEQ %%if_else%d LF@%%tmp bool@false\n", n);
+            genBlock(stmt->right);
+            printf("JUMP %%if_end%d\n", n);
+            printf("LABEL %%if_else%d\n", n);
+            if (stmt->third != NULL) {
+                genBlock(stmt->third);
+            }
+            printf("LABEL %%if_end%d\n", n);
+            break;
+        }
+        case AST_WHILE: {
+            int n = ++labelCounter;
+            printf("LABEL %%while_start%d\n", n);
+            genExpr(stmt->left);
+            printf("POPS LF@%%tmp\n");
+            printf("JUMPIFEQ %%while_end%d LF@%%tmp bool@false\n", n);
+            genBlock(stmt->right);
+            printf("JUMP %%while_start%d\n", n);
+            printf("LABEL %%while_end%d\n", n);
+            break;
+        }
         default:
             break;
 
