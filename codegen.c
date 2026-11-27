@@ -58,6 +58,7 @@ static void genHelperNeg(void);
 static void genBuiltins(void);
 static void genBuiltinToStr(void);
 static void genBuiltinOrd(void);
+static void genBuiltinSubStr(void);
 
 // Prints DEFVAR for a variable only the first time its name is seen
 // in the current function (symTableInsert returns 0 for a new name)
@@ -164,6 +165,7 @@ int generate(astNode *program) {
     genBuiltins();
     genBuiltinToStr();
     genBuiltinOrd();
+    genBuiltinSubStr();
     return 0;
 }
 
@@ -696,4 +698,43 @@ static void genBuiltinOrd(void){
           "PUSHS LF@%r\n"
           "POPFRAME\n"
           "RETURN\n",stdout);
+}
+static void genBuiltinSubStr(void){
+    fputs("LABEL $subStr\n"
+          "CREATEFRAME\n"
+          "PUSHFRAME\n"
+          "DEFVAR LF@%e\n"
+          "DEFVAR LF@%a\n"
+          "DEFVAR LF@%s\n"
+          "DEFVAR LF@%len\n"
+          "DEFVAR LF@%r\n"
+          "DEFVAR LF@%b\n"
+          "DEFVAR LF@%c\n"
+          "POPS LF@%e\n"             // last argument is on the top
+          "POPS LF@%a\n"             // second argument
+          "POPS LF@%s\n"             // first argument
+          "STRLEN LF@%len LF@%s\n"
+          "LT LF@%b LF@%a int@0\n"
+          "JUMPIFEQ %subStr_err LF@%b bool@true\n"
+          "LT LF@%b LF@%e int@0\n"
+          "JUMPIFEQ %subStr_err LF@%b bool@true\n"
+          "GT LF@%b LF@%a LF@%e\n"
+          "JUMPIFEQ %subStr_err LF@%b bool@true\n"
+          "LT LF@%b LF@%a LF@%len\n"
+          "JUMPIFEQ %subStr_err LF@%b bool@false\n"
+          "GT LF@%b LF@%e LF@%len\n"
+          "JUMPIFEQ %subStr_err LF@%b bool@true\n"
+          "MOVE LF@%r string@\n"
+          "LABEL %subStr_loop\n"
+          "JUMPIFEQ %subStr_end LF@%a LF@%e\n"
+          "GETCHAR LF@%c LF@%s LF@%a\n"
+          "CONCAT LF@%r LF@%r LF@%c\n"
+          "ADD LF@%a LF@%a int@1\n"
+          "JUMP %subStr_loop\n"
+          "LABEL %subStr_end\n"
+          "PUSHS LF@%r\n"
+          "POPFRAME\n"
+          "RETURN\n"
+          "LABEL %subStr_err\n"
+          "EXIT int@40\n",stdout);
 }
