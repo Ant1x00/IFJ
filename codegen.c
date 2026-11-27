@@ -24,6 +24,9 @@ static void genExpr(astNode *expr);
 static void genDefvars(astNode *block);
 static void genPopParams(astNode *param);
 static void genHelperConv(void);
+static void genHelperAdd(void);
+static void genHelperDiv(void);
+static void genHelperNeg(void);
 
 static void genDefvar(const char *name) {
     if (symTableInsert(&declared, name, SYM_VAR, TYPE_UNKNOWN) == 0)
@@ -102,6 +105,9 @@ int generate(astNode *program) {
         genFunction(func);
     }
     genHelperConv();
+    genHelperAdd();
+    genHelperDiv();
+    genHelperNeg();
     return 0;
 }
 static void genBlock(astNode *block) {
@@ -226,7 +232,7 @@ static void genExpr(astNode *expr) {
             genExpr(expr->right);
             switch (expr->op) {
                 case TOKEN_PLUS:
-                    printf("ADDS\n");
+                    printf("CALL $$add\n");
                     break;
                 case TOKEN_MINUS:
                     printf("CALL $$conv\n");
@@ -237,8 +243,7 @@ static void genExpr(astNode *expr) {
                     printf("MULS\n");
                     break;
                 case TOKEN_DIV:
-                    printf("CALL $$conv\n");
-                    printf("DIVS\n");
+                    printf("CALL $$div\n");
                     break;
                 case TOKEN_LESS:
                     printf("CALL $$conv\n");
@@ -272,6 +277,19 @@ static void genExpr(astNode *expr) {
                     break;
                 case TOKEN_OR:
                     printf("ORS\n");
+                    break;
+                default:
+                    break;
+            }
+            break;
+        case AST_UNOP:
+            genExpr(expr->left);
+            switch (expr->op) {
+                case TOKEN_NOT:
+                    printf("NOTS\n");
+                    break;
+                case TOKEN_MINUS:
+                    printf("CALL $$neg\n");
                     break;
                 default:
                     break;
@@ -313,4 +331,64 @@ static void genHelperConv(void) {
           "PUSHS LF@b\n" // push b back onto the stack
           "POPFRAME\n"   // pop the frame
           "RETURN\n",stdout); // return from the function
+}
+static void genHelperAdd(void) {
+    fputs("LABEL $$add\n"
+          "CALL $$conv\n"
+          "CREATEFRAME\n"
+          "PUSHFRAME\n"
+          "DEFVAR LF@a\n"
+          "DEFVAR LF@b\n"
+          "DEFVAR LF@ta\n"
+          "POPS LF@b\n"
+          "POPS LF@a\n"
+          "TYPE LF@ta LF@a\n"
+          "JUMPIFEQ %add_str LF@ta string@string\n"
+          "ADD LF@a LF@a LF@b\n"
+          "JUMP %add_done\n"
+          "LABEL %add_str\n"
+          "CONCAT LF@a LF@a LF@b\n"
+          "LABEL %add_done\n"
+          "PUSHS LF@a\n"
+          "POPFRAME\n"
+          "RETURN\n",stdout);
+}
+static void genHelperDiv(void) {
+    fputs("LABEL $$div\n"
+          "CALL $$conv\n"
+          "CREATEFRAME\n"
+          "PUSHFRAME\n"
+          "DEFVAR LF@a\n"
+          "DEFVAR LF@b\n"
+          "DEFVAR LF@ta\n"
+          "POPS LF@b\n"
+          "POPS LF@a\n"
+          "TYPE LF@ta LF@a\n"
+          "JUMPIFEQ %div_int LF@ta string@int\n"
+          "DIV LF@a LF@a LF@b\n"
+          "JUMP %div_done\n"
+          "LABEL %div_int\n"
+          "IDIV LF@a LF@a LF@b\n"
+          "LABEL %div_done\n"
+          "PUSHS LF@a\n"
+          "POPFRAME\n"
+          "RETURN\n",stdout);
+}
+static void genHelperNeg(void) {
+    fputs("LABEL $$neg\n"
+          "CREATEFRAME\n"
+          "PUSHFRAME\n"
+          "DEFVAR LF@a\n"
+          "DEFVAR LF@ta\n"
+          "POPS LF@a\n"
+          "TYPE LF@ta LF@a\n"
+          "JUMPIFEQ %neg_int LF@ta string@int\n"
+          "SUB LF@a float@0x0p+0 LF@a\n"
+          "JUMP %neg_done\n"
+          "LABEL %neg_int\n"
+          "SUB LF@a int@0 LF@a\n"
+          "LABEL %neg_done\n"
+          "PUSHS LF@a\n"
+          "POPFRAME\n"
+          "RETURN\n",stdout);
 }
