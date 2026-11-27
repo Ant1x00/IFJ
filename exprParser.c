@@ -286,6 +286,7 @@ static int precAnalysis(parserS *p, const tokenS *first, astNode **out) {
     int parenDepth = 0;
 
     while (result == 0) {
+        astNode *leaf = NULL;
         tokenType inType = useFirst ? first->type : p->current.type;
         precIndex in = tokenToPrec(inType, prevOperand, parenDepth);
         int t = stackTopTerminal(&s);
@@ -319,7 +320,7 @@ static int precAnalysis(parserS *p, const tokenS *first, astNode **out) {
         if (action == L)
             result = stackInsertMark(&s);
         if (result == 0){
-            astNode *leaf = NULL;
+
             if (in == PREC_ID){
                 const char *text = useFirst ? first->stringValue : p->current.stringValue;
                 if (inType == TOKEN_ID){
@@ -356,6 +357,13 @@ static int precAnalysis(parserS *p, const tokenS *first, astNode **out) {
             useFirst = false;  // p->current is already the next token
         else
             result = advance(p);
+        if (result == 0 && leaf != NULL && leaf->kind == AST_ID && p->current.type == TOKEN_LPAREN) {
+            leaf->kind = AST_CALL;
+            result = advance(p);
+            if (result == 0)
+                result = parseCallArgs(p, leaf);
+        }
+
     }
 
     stackFree(&s);

@@ -10,5 +10,6 @@ typedef struct {
     string buffer;
 } parserS;
 
+int parseCallArgs(parserS *p, astNode *call);
 int parse(astNode **program);
 #endif
