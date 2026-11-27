@@ -132,9 +132,9 @@ static int handleLineStart(tokenS *token) {
     count = 0;
     c = readChar();
 
-    // Count spaces
-    while (c == ' ') {
-      count++;
+    while (c == ' ' || c == '\r') {
+      if (c == ' ')
+        count++;
       c = readChar();
     }
 
@@ -204,7 +204,7 @@ static int handleLineStart(tokenS *token) {
     if(c == '\t') { 
       while(1) {
         c = readChar();
-        if((c == ' ') || (c == '\t'))
+        if((c == ' ') || (c == '\t') || (c == '\r'))
           continue;
         if(c == '\n') {
           break;
@@ -511,7 +511,7 @@ int getNextToken(string *buffer, tokenS *token) {
         if (isdigit(next)) {
           strAddChar(buffer, c);
           strAddChar(buffer, next);
-          state = STATE_NUMBER_FLOAT;
+          state = STATE_NUMBER_DOUBLE;
           continue;
         }
         ungetc(next, source);
@@ -537,6 +537,14 @@ int getNextToken(string *buffer, tokenS *token) {
 
       // EOF token
       if (c == EOF) {
+        // [AI] Claude (Anthropic): unclosed paren at EOF ends the input,
+        // otherwise EOL would be returned forever,
+        // prompt: code review + "Oprav mi EOl"
+        if (scanner.parenDepth > 0) {
+          scanner.eofReached = 1;
+          token->type = TOKEN_EOF;
+          return 0;
+        }
         if(scanner.lastWasEol == 0) {
           scanner.atLineStart = 1;
           token->type = TOKEN_EOL;
@@ -551,7 +559,9 @@ int getNextToken(string *buffer, tokenS *token) {
 
     // @main
     case STATE_MAIN:
-      if (isalpha(c)) {
+      // [AI] Claude (Anthropic): isalnum so that e.g. @main1 is a lex error,
+      // prompt: code review + "Uprav @main"
+      if (isalnum(c) || c == '_') {
         strAddChar(buffer, c);
       } else {
         ungetc(c, source);
@@ -806,7 +816,7 @@ int getNextToken(string *buffer, tokenS *token) {
           return ERR_LEX;
         strAddChar(buffer, c);
         strAddChar(buffer, next);
-        state = STATE_NUMBER_FLOAT;
+        state = STATE_NUMBER_DOUBLE;
       } else if (c == 'e' || c == 'E') {
         strAddChar(buffer, c);
         state = STATE_NUMBER_EXP_START;
@@ -825,7 +835,7 @@ int getNextToken(string *buffer, tokenS *token) {
       break;
 
     // Decimal part of number
-    case STATE_NUMBER_FLOAT:
+    case STATE_NUMBER_DOUBLE:
       if (isdigit(c)) {
         strAddChar(buffer, c);
       } else if (c == '_') {
