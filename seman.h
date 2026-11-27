@@ -13,6 +13,10 @@
 #include "symtable.h"
 #include <stdlib.h>
 
+bool isNum(valType type);
+
+static int semNode(astNode* astN, valType* vType);
+
 int semantic(astNode* astN);
 
 
