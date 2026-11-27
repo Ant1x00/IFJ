@@ -228,6 +228,20 @@ static void genExpr(astNode *expr) {
             genCall(expr);
             break;
         case AST_BINOP:
+            if(expr->op == TOKEN_OR || expr->op == TOKEN_AND){
+                int n = ++labelCounter;
+                const char *stop = (expr->op == TOKEN_AND) ? "false" : "true";
+                genExpr(expr->left);
+                printf("POPS LF@%%tmp\n");
+                printf("JUMPIFEQ %%sc_skip%d LF@%%tmp bool@%s\n", n, stop);
+                genExpr(expr->right);
+                printf("JUMP %%sc_end%d\n", n);
+                printf("LABEL %%sc_skip%d\n", n);
+                printf("PUSHS bool@%s\n", stop);
+                printf("LABEL %%sc_end%d\n", n);
+                break;
+            }
+
             genExpr(expr->left);
             genExpr(expr->right);
             switch (expr->op) {
@@ -271,12 +285,6 @@ static void genExpr(astNode *expr) {
                     printf("CALL $$conv\n");
                     printf("EQS\n");
                     printf("NOTS\n");
-                    break;
-                case TOKEN_AND:
-                    printf("ANDS\n");
-                    break;
-                case TOKEN_OR:
-                    printf("ORS\n");
                     break;
                 default:
                     break;
