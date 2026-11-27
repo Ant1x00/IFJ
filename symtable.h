@@ -4,7 +4,7 @@
  *
  * Interface of the table of symbols (AVL tree) and the stack of scopes.
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 #ifndef SYMTABLE_H
 #define SYMTABLE_H

@@ -4,7 +4,7 @@
  *
  * Semantic analyze
  *
- * @author xsvobol01 <Jméno Příjmení>
+ * @author xsvobol01 Lukáš Svoboda
  */
 
 #ifndef SEMAN_H

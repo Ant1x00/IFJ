@@ -4,7 +4,7 @@
  *
  * Generator of the target code IFJcode26 from AST.
  *
- * @author xadamo04 <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
  */
 
 #ifndef CODEGEN_H

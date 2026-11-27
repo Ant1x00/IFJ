@@ -4,7 +4,7 @@
  *
  * dynamic length string
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 
 #ifndef STR_H

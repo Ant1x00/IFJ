@@ -4,7 +4,7 @@
  *
  * ast nodes
  *
- * @author xsvobol01 <Jméno Příjmení>
+ * @author xsvobol01 Lukáš Svoboda
  */
 
 // [AI] Claude (Anthropic): node kinds, fields of the node and interface of

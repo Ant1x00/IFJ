@@ -5,7 +5,7 @@
  * Table of symbols implemented as a height-balanced binary search
  * tree (AVL) and a stack of scopes (one table for every block).
  * 
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 #include <stdio.h>
 #include "symtable.h"

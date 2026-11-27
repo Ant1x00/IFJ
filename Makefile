@@ -1,6 +1,8 @@
 # Implementace překladače imperativního jazyka IFJ26
 # IFJ 2026/27
-# @author <xlogin> <Jméno Příjmení>
+# @author xadamo04 Dmitrii Adamovich
+# @author xantalm00 Michal Antálek
+# @author xsvobol01 Lukáš Svoboda
 # [AI] Claude (Anthropic): prompt: "Uprav mi makefile"
 # Makefile of the compiler
 # Default target "build" creates the compiler binary.

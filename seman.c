@@ -4,7 +4,7 @@
  *
  * Semantic analysis of AST
  *
- * @author xsvobol01 <Jméno Příjmení>
+ * @author xsvobol01 Lukáš Svoboda
  */
 
 

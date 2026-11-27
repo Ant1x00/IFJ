@@ -4,7 +4,7 @@
  *
  * Abstract syntax tree: creating, freeing and printing nodes.
  *
- * @author xadamo04 <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
  */
 
 // [AI] Claude (Anthropic): whole module, prompt: "Napis zaklad pre AST na

@@ -4,7 +4,7 @@
  *
  * Moving between tokens for the parser.
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 #ifndef TOKEN_H
 #define TOKEN_H

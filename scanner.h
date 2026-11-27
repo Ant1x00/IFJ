@@ -4,7 +4,7 @@
  *
  * lexical analyzator
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 
 #ifndef SCANNER_H

@@ -4,7 +4,7 @@
  *
  * Implementation of expression parser.
  *
- * @author xadamo04 <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
 */
 #include "ast.h"
 #include <stdio.h>

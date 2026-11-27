@@ -5,7 +5,9 @@
  * Compiler entry point: reads source from stdin, runs the parser
  * and returns the error code (0 = OK).
  *
- * @author <xlogin> <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
+ * @author xantalm00 Michal Antálek
+ * @author xsvobol01 Lukáš Svoboda
  */
 #include "error.h"
 #include "parser.h"

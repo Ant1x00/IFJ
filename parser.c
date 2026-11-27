@@ -4,8 +4,8 @@
  *
  * Syntax analysis by recursive descent (LL grammar), building of AST.
  *
- * @author xadamo04 <Jméno Příjmení>
- * @author xantalm00 <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
+ * @author xantalm00 Michal Antálek
  *
  * Recursive descent and building of AST for statements, blocks, functions
  * and program were written by the xadamo04. Parts written or changed by AI

@@ -4,7 +4,7 @@
  *
  * Definiotion of all posible errors.
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 #ifndef ERROR_H
 #define ERROR_H

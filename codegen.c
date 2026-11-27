@@ -33,7 +33,7 @@
  * Typical prompts: "vysvetli mi ako to lepe generovat, napisem to sam,nejsem jist",
  * "skontroluj co som napisal testmi, kde to spadlo a proc".
  *
- * @author xadamo04 <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
  */
 
 #include "codegen.h"

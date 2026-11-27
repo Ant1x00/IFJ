@@ -4,7 +4,7 @@
  *
  * Generating tokens for parser.
  *
- * @author xantalm00 <Jméno Příjmení>
+ * @author xantalm00 Michal Antálek
  */
 #include "scanner.h"
 #include "error.h"

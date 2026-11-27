@@ -4,7 +4,8 @@
  *
  * Interface of the syntax analysis (recursive descent).
  *
- * @author <xlogin> <Jméno Příjmení>
+ * @author xadamo04 Dmitrii Adamovich
+ * @author xantalm00 Michal Antálek
  */
 #ifndef PARSER_H
 #define PARSER_H
