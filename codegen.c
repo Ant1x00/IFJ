@@ -10,27 +10,57 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-
+static symTableS declared;
 static void genConst(astNode *lit);
 static void genCall(astNode *call);
 static void genStmt(astNode *stmt);
 static void genBlock(astNode *block);
 static void genFunction(astNode *func);
+static void genExpr(astNode *expr);
+static void genDefvars(astNode *block);
 
 
-
+static void genDefvar(const char *name) {
+    if (symTableInsert(&declared, name, SYM_VAR, TYPE_UNKNOWN) == 0)
+        printf("DEFVAR LF@%s\n", name);
+}
 
 // Generates one function: label, frame, body, return
 static void genFunction(astNode *func) {
     printf("LABEL $%s\n", func->name);
     printf("CREATEFRAME\n");
     printf("PUSHFRAME\n");
+    symTableInit(&declared);
+    genDefvar("%tmp");
+    for(astNode *param = func->left; param != NULL; param = param->next) {
+        genDefvar(param->name);
+    }
     if(func->right != NULL && func->right->kind == AST_BLOCK) {
+        genDefvars(func->right);
+    }
+    if(func->right != NULL && func->right->kind == AST_BLOCK) {
+
         genBlock(func->right);
     }
+    symTableFree(&declared);
     printf("POPFRAME\n");
     printf("RETURN\n");
 }
+static void genDefvars(astNode *block) {
+    for (astNode *stmt = block->left; stmt != NULL; stmt = stmt->next) {
+        if (stmt->kind == AST_VAR || stmt->kind == AST_VAL) {
+            genDefvar(stmt->name);
+        }
+        if (stmt->kind == AST_IF){
+            genDefvars(stmt->right);
+            genDefvars(stmt->third);
+        }
+        if (stmt->kind == AST_WHILE){
+            genDefvars(stmt->right);
+        }
+    }
+}
+
 
 int generate(astNode *program) {
 
@@ -60,16 +90,22 @@ static void genStmt(astNode *stmt) {
         case AST_CALL:
             genCall(stmt);
             break;
+        case AST_VAR:
+        case AST_VAL:
+        case AST_ASSIGN:
+            genExpr(stmt->left);
+            printf("POPS LF@%s\n", stmt->name);
+            break;
         default:
             break;
 
     }
 }
 static void genCall(astNode *call) {
-    if (strcmp(call->name, "print") == 0 && call->left->kind == AST_LITERAL){
-        printf("WRITE ");
-        genConst(call->left);
-        printf("\n");
+    if (strcmp(call->name, "print") == 0) {
+        genExpr(call->left);
+        printf("POPS LF@%%tmp\n");
+        printf("WRITE LF@%%tmp\n");
     }
 
 }
@@ -109,5 +145,20 @@ static void genConst(astNode *lit) {
             fprintf(stderr, "Unknown literal type: %d\n", lit->op);
     }
 
+}
+
+static void genExpr(astNode *expr) {
+    switch (expr->kind) {
+        case AST_LITERAL:
+            printf("PUSHS ");
+            genConst(expr);
+            printf("\n");
+            break;
+        case AST_ID:
+            printf("PUSHS LF@%s\n", expr->name);
+            break;
+    default:
+            break;
+    }
 }
 

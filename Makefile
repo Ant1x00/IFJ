@@ -9,7 +9,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -g
 
 # Sources of the compiler (add new modules here, e.g. symtable.c, ast.c)
-SOURCES = main.c parser.c exprParser.c ast.c codegen.c scanner.c str.c token.c
+SOURCES = main.c parser.c exprParser.c ast.c codegen.c scanner.c str.c token.c symtable.c
 
 # Headers
 HEADERS = parser.h exprParser.h ast.h codegen.h symtable.h scanner.h str.h error.h token.h
