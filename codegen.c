@@ -13,6 +13,7 @@
 #include "stdbool.h"
 static symTableS declared;
 static astNode *currentFunc;
+static int labelCounter = 0;
 
 static void genConst(astNode *lit);
 static void genCall(astNode *call);
@@ -149,9 +150,15 @@ static void genStmt(astNode *stmt) {
 }
 static void genCall(astNode *call) {
     if (strcmp(call->name, "print") == 0) {
+        int labals = ++labelCounter;
         genExpr(call->left);
         printf("POPS LF@%%tmp\n");
+        printf("JUMPIFNEQ %%print_val%d LF@%%tmp nil@nil\n", labals);
+        printf("WRITE string@()\n");
+        printf("JUMP %%print_end%d\n", labals);
+        printf("LABEL %%print_val%d\n", labals);
         printf("WRITE LF@%%tmp\n");
+        printf("LABEL %%print_end%d\n", labals);
         printf("PUSHS nil@nil\n");
     }
     else{
